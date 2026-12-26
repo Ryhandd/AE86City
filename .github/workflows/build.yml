@@ -1,0 +1,198 @@
+name: Build
+
+# Push ke main: build iOS, lalu coba game di emulator Android dan simulator iPhone.
+# Push tag (contoh 1.0.1): build iOS dan taruh .ipa di halaman Releases.
+on:
+  push:
+    branches: [main]
+    tags: ["*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_URL: https://github.com/godotengine/godot/releases/download/3.5-stable
+
+jobs:
+  ekspor:
+    name: Ekspor dari Godot
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-3.5-stable-1
+
+      - name: Unduh Godot 3.5
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -sSfLO "$GODOT_URL/Godot_v3.5-stable_linux_headless.64.zip"
+          curl -sSfLO "$GODOT_URL/Godot_v3.5-stable_export_templates.tpz"
+          curl -sSfL "$GODOT_URL/SHA512-SUMS.txt" | grep -E "linux_headless.64.zip|[^o]_export_templates.tpz" | sha512sum -c --ignore-missing
+          unzip -q Godot_v3.5-stable_linux_headless.64.zip
+          unzip -qj Godot_v3.5-stable_export_templates.tpz templates/iphone.zip templates/android_debug.apk templates/version.txt -d templates
+          rm ./*.zip ./*.tpz
+
+      - name: Siapkan Godot
+        run: |
+          mkdir -p ~/.local/share/godot/templates ~/.config/godot build/ios build/android
+          ln -s ~/godot/templates ~/.local/share/godot/templates/3.5.stable
+          keytool -genkeypair -keystore ~/debug.keystore -storetype PKCS12 -alias androiddebugkey -keyalg RSA -keysize 2048 \
+            -validity 10000 -storepass android -keypass android -dname "CN=Android Debug"
+          cat > ~/.config/godot/editor_settings-3.tres <<EOF
+          [gd_resource type="EditorSettings" format=2]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/debug_keystore = "$HOME/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+          ln -s ~/godot/Godot_v3.5-stable_linux_headless.64 ./godot
+
+      - name: Import aset
+        run: ./godot --path . --export-pack iOS /tmp/import.pck > /tmp/import.log 2>&1 || (tail -40 /tmp/import.log; exit 1)
+
+      - name: Ekspor proyek Xcode
+        run: |
+          ./godot --path . --export iOS "$PWD/build/ios/AE86City.ipa" > /tmp/ios.log 2>&1 || true
+          grep -E "ERROR|at:" /tmp/ios.log || true
+          test -f build/ios/AE86City.pck && test -d build/ios/AE86City.xcodeproj
+
+      - name: Ekspor APK khusus emulator
+        if: github.ref_type == 'branch'
+        run: |
+          ./godot --path . --export-debug "Android Emulator" "$PWD/build/android/emulator.apk" > /tmp/android.log 2>&1 || true
+          grep -E "ERROR|at:" /tmp/android.log || true
+          test -f build/android/emulator.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proyek-xcode
+          path: build/ios
+          retention-days: 3
+
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'branch'
+        with:
+          name: apk-emulator
+          path: build/android
+          retention-days: 3
+
+  ios:
+    name: Build iOS
+    needs: ekspor
+    runs-on: macos-15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: proyek-xcode
+          path: ios
+
+      - name: Kompilasi untuk iPhone dan iPad (tanpa tanda tangan)
+        run: |
+          xcodebuild -version
+          cd ios
+          xcodebuild -project AE86City.xcodeproj -scheme AE86City -configuration Release -sdk iphoneos \
+            -derivedDataPath ../hasil IPHONEOS_DEPLOYMENT_TARGET=12.0 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > ../xcode.log 2>&1 \
+            || (grep -E "error|Undefined|ld:" ../xcode.log | head -40; tail -30 ../xcode.log; exit 1)
+          cd ..
+          mkdir Payload
+          cp -R hasil/Build/Products/Release-iphoneos/*.app Payload/
+          ls -la Payload/*.app
+          lipo -info Payload/*.app/AE86City
+          zip -qry AE86-City-iOS.ipa Payload
+          ls -la AE86-City-iOS.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AE86-City-iOS
+          path: AE86-City-iOS.ipa
+
+      - name: Taruh di Releases
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
+            || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "AE86 City $TAG" --notes "AE86 City $TAG"
+          gh release upload "$TAG" AE86-City-iOS.ipa -R "$GITHUB_REPOSITORY" --clobber
+
+  uji-ios:
+    name: Coba di simulator iPhone
+    if: github.ref_type == 'branch'
+    needs: ekspor
+    runs-on: macos-15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: proyek-xcode
+          path: ios
+
+      - name: Build dan jalankan
+        run: |
+          cd ios
+          xcodebuild -project AE86City.xcodeproj -scheme AE86City -configuration Release -sdk iphonesimulator \
+            -derivedDataPath ../hasil IPHONEOS_DEPLOYMENT_TARGET=12.0 ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > ../xcode.log 2>&1 \
+            || (grep -E "error|Undefined|ld:" ../xcode.log | head -40; tail -30 ../xcode.log; exit 1)
+          cd ..
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for v in d.values() for x in v if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" hasil/Build/Products/Release-iphonesimulator/*.app
+          mkdir -p foto
+          xcrun simctl launch --stdout="$PWD/foto/keluaran.txt" --stderr="$PWD/foto/error.txt" "$UDID" com.ryhandd.ae86city
+          sleep 25
+          xcrun simctl io "$UDID" screenshot foto/ios-menu.png
+          sleep 5
+          echo "Masih jalan?"; xcrun simctl spawn "$UDID" launchctl list | grep ae86city
+          cat foto/keluaran.txt foto/error.txt || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: foto-ios
+          path: foto
+
+  uji-android:
+    name: Coba di emulator Android
+    if: github.ref_type == 'branch'
+    needs: ekspor
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk-emulator
+
+      - name: Nyalakan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          script: bash .github/uji-android.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: foto-android
+          path: foto

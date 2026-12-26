@@ -1,0 +1,254 @@
+[gd_scene load_steps=6 format=2]
+
+[ext_resource path="res://menu.gd" type="Script" id=1]
+[ext_resource path="res://font/Xolonium-Regular.ttf" type="DynamicFontData" id=2]
+[ext_resource path="res://suara/starter.wav" type="AudioStream" id=3]
+
+[sub_resource type="DynamicFont" id=1]
+size = 72
+use_filter = true
+font_data = ExtResource( 2 )
+
+[sub_resource type="DynamicFont" id=2]
+size = 44
+use_filter = true
+font_data = ExtResource( 2 )
+
+[sub_resource type="DynamicFont" id=3]
+size = 21
+extra_spacing_bottom = 4
+use_filter = true
+font_data = ExtResource( 2 )
+
+[node name="menu" type="CanvasLayer"]
+pause_mode = 2
+layer = 2
+script = ExtResource( 1 )
+
+[node name="kamera" type="Camera" parent="."]
+fov = 60.0
+far = 300.0
+
+[node name="contoh_suara" type="AudioStreamPlayer" parent="."]
+stream = ExtResource( 3 )
+
+[node name="layar" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="gelap" type="ColorRect" parent="layar"]
+anchor_bottom = 1.0
+margin_right = 560.0
+mouse_filter = 2
+color = Color( 0.0627451, 0.0862745, 0.113725, 0.88 )
+
+[node name="utama" type="VBoxContainer" parent="layar"]
+anchor_bottom = 1.0
+margin_left = 60.0
+margin_top = 40.0
+margin_right = 530.0
+margin_bottom = -40.0
+custom_constants/separation = 6
+alignment = 1
+
+[node name="judul" type="Label" parent="layar/utama"]
+custom_fonts/font = SubResource( 1 )
+text = "AE86 City"
+
+[node name="sela" type="Label" parent="layar/utama"]
+text = ""
+
+[node name="main" type="Button" parent="layar/utama"]
+rect_min_size = Vector2( 0, 64 )
+text = "Main"
+align = 0
+
+[node name="atur" type="Button" parent="layar/utama"]
+rect_min_size = Vector2( 0, 64 )
+text = "Pengaturan"
+align = 0
+
+[node name="kontrol" type="Button" parent="layar/utama"]
+rect_min_size = Vector2( 0, 64 )
+text = "Kontrol"
+align = 0
+
+[node name="ulang" type="Button" parent="layar/utama"]
+rect_min_size = Vector2( 0, 64 )
+text = "Kembali ke awal"
+align = 0
+
+[node name="keluar" type="Button" parent="layar/utama"]
+rect_min_size = Vector2( 0, 64 )
+text = "Keluar"
+align = 0
+
+[node name="pengaturan" type="VBoxContainer" parent="layar"]
+visible = false
+anchor_bottom = 1.0
+margin_left = 60.0
+margin_top = 40.0
+margin_right = 770.0
+margin_bottom = -40.0
+custom_constants/separation = 10
+alignment = 1
+
+[node name="judul" type="Label" parent="layar/pengaturan"]
+custom_fonts/font = SubResource( 2 )
+text = "Pengaturan"
+
+[node name="transmisi" type="HBoxContainer" parent="layar/pengaturan"]
+rect_min_size = Vector2( 0, 56 )
+
+[node name="nama" type="Label" parent="layar/pengaturan/transmisi"]
+rect_min_size = Vector2( 280, 0 )
+custom_fonts/font = SubResource( 3 )
+text = "Transmisi"
+
+[node name="manual" type="Button" parent="layar/pengaturan/transmisi"]
+rect_min_size = Vector2( 0, 56 )
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+toggle_mode = true
+text = "Manual"
+
+[node name="otomatis" type="Button" parent="layar/pengaturan/transmisi"]
+rect_min_size = Vector2( 0, 56 )
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+toggle_mode = true
+text = "Otomatis"
+
+[node name="kopling" type="HBoxContainer" parent="layar/pengaturan"]
+rect_min_size = Vector2( 0, 56 )
+
+[node name="nama" type="Label" parent="layar/pengaturan/kopling"]
+rect_min_size = Vector2( 280, 0 )
+custom_fonts/font = SubResource( 3 )
+text = "Kopling"
+
+[node name="injak" type="Button" parent="layar/pengaturan/kopling"]
+rect_min_size = Vector2( 0, 56 )
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+toggle_mode = true
+text = "Injak sendiri"
+
+[node name="otomatis" type="Button" parent="layar/pengaturan/kopling"]
+rect_min_size = Vector2( 0, 56 )
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+toggle_mode = true
+text = "Otomatis"
+
+[node name="suara" type="HBoxContainer" parent="layar/pengaturan"]
+rect_min_size = Vector2( 0, 56 )
+
+[node name="nama" type="Label" parent="layar/pengaturan/suara"]
+rect_min_size = Vector2( 280, 0 )
+custom_fonts/font = SubResource( 3 )
+text = "Suara"
+
+[node name="geser" type="HSlider" parent="layar/pengaturan/suara"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+min_value = 0.0
+max_value = 100.0
+step = 5.0
+value = 100.0
+
+[node name="angka" type="Label" parent="layar/pengaturan/suara"]
+rect_min_size = Vector2( 80, 0 )
+align = 2
+
+[node name="kamera" type="HBoxContainer" parent="layar/pengaturan"]
+rect_min_size = Vector2( 0, 56 )
+
+[node name="nama" type="Label" parent="layar/pengaturan/kamera"]
+rect_min_size = Vector2( 280, 0 )
+custom_fonts/font = SubResource( 3 )
+text = "Kecepatan kamera"
+
+[node name="geser" type="HSlider" parent="layar/pengaturan/kamera"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+min_value = 20.0
+max_value = 200.0
+step = 5.0
+value = 200.0
+
+[node name="angka" type="Label" parent="layar/pengaturan/kamera"]
+rect_min_size = Vector2( 80, 0 )
+align = 2
+
+[node name="penuh" type="HBoxContainer" parent="layar/pengaturan"]
+rect_min_size = Vector2( 0, 56 )
+
+[node name="nama" type="Label" parent="layar/pengaturan/penuh"]
+rect_min_size = Vector2( 280, 0 )
+custom_fonts/font = SubResource( 3 )
+text = "Layar penuh"
+
+[node name="mati" type="Button" parent="layar/pengaturan/penuh"]
+rect_min_size = Vector2( 0, 56 )
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+toggle_mode = true
+text = "Mati"
+
+[node name="nyala" type="Button" parent="layar/pengaturan/penuh"]
+rect_min_size = Vector2( 0, 56 )
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+toggle_mode = true
+text = "Nyala"
+
+[node name="sentuh" type="HBoxContainer" parent="layar/pengaturan"]
+rect_min_size = Vector2( 0, 56 )
+
+[node name="nama" type="Label" parent="layar/pengaturan/sentuh"]
+rect_min_size = Vector2( 280, 0 )
+custom_fonts/font = SubResource( 3 )
+text = "Tombol sentuh di layar"
+
+[node name="mati" type="Button" parent="layar/pengaturan/sentuh"]
+rect_min_size = Vector2( 0, 56 )
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+toggle_mode = true
+text = "Mati"
+
+[node name="nyala" type="Button" parent="layar/pengaturan/sentuh"]
+rect_min_size = Vector2( 0, 56 )
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+toggle_mode = true
+text = "Nyala"
+
+[node name="kembali" type="Button" parent="layar/pengaturan"]
+rect_min_size = Vector2( 0, 64 )
+text = "Kembali"
+align = 0
+
+[node name="kontrol" type="VBoxContainer" parent="layar"]
+visible = false
+anchor_bottom = 1.0
+margin_left = 60.0
+margin_top = 40.0
+margin_right = 1220.0
+margin_bottom = -40.0
+custom_constants/separation = 6
+alignment = 1
+
+[node name="judul" type="Label" parent="layar/kontrol"]
+custom_fonts/font = SubResource( 2 )
+text = "Kontrol"
+
+[node name="isi" type="Label" parent="layar/kontrol"]
+custom_fonts/font = SubResource( 3 )
+text = ""
+
+[node name="kembali" type="Button" parent="layar/kontrol"]
+rect_min_size = Vector2( 0, 64 )
+text = "Kembali"
+align = 0

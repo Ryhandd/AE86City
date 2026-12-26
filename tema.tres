@@ -1,0 +1,71 @@
+[gd_resource type="Theme" load_steps=10 format=2]
+
+[ext_resource path="res://font/Xolonium-Regular.ttf" type="DynamicFontData" id=1]
+[ext_resource path="res://ikon/pegangan.png" type="Texture" id=2]
+
+[sub_resource type="DynamicFont" id=1]
+size = 28
+use_filter = true
+font_data = ExtResource( 1 )
+
+[sub_resource type="StyleBoxFlat" id=2]
+content_margin_left = 20.0
+content_margin_right = 20.0
+content_margin_top = 12.0
+content_margin_bottom = 12.0
+bg_color = Color( 1, 1, 1, 0 )
+
+[sub_resource type="StyleBoxFlat" id=3]
+content_margin_left = 20.0
+content_margin_right = 20.0
+content_margin_top = 12.0
+content_margin_bottom = 12.0
+bg_color = Color( 0.956863, 0.937255, 0.886275, 0.1 )
+border_width_left = 6
+border_color = Color( 1, 0.623529, 0.109804, 1 )
+
+[sub_resource type="StyleBoxFlat" id=4]
+content_margin_left = 20.0
+content_margin_right = 20.0
+content_margin_top = 12.0
+content_margin_bottom = 12.0
+bg_color = Color( 1, 0.623529, 0.109804, 1 )
+
+[sub_resource type="StyleBoxFlat" id=5]
+content_margin_left = 20.0
+content_margin_right = 20.0
+content_margin_top = 12.0
+content_margin_bottom = 12.0
+bg_color = Color( 1, 1, 1, 0 )
+border_width_left = 6
+border_color = Color( 1, 0.623529, 0.109804, 1 )
+
+[sub_resource type="StyleBoxFlat" id=6]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color( 0.956863, 0.937255, 0.886275, 0.25 )
+
+[sub_resource type="StyleBoxFlat" id=7]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color( 1, 0.623529, 0.109804, 1 )
+
+[resource]
+default_font = SubResource( 1 )
+Button/colors/font_color = Color( 0.956863, 0.937255, 0.886275, 1 )
+Button/colors/font_color_focus = Color( 0.956863, 0.937255, 0.886275, 1 )
+Button/colors/font_color_hover = Color( 1, 0.623529, 0.109804, 1 )
+Button/colors/font_color_pressed = Color( 0.0627451, 0.0862745, 0.113725, 1 )
+Button/colors/font_color_hover_pressed = Color( 0.0627451, 0.0862745, 0.113725, 1 )
+Button/colors/font_color_disabled = Color( 0.956863, 0.937255, 0.886275, 1 )
+Button/styles/disabled = SubResource( 2 )
+Button/styles/focus = SubResource( 5 )
+Button/styles/hover = SubResource( 3 )
+Button/styles/normal = SubResource( 2 )
+Button/styles/pressed = SubResource( 4 )
+HSlider/icons/grabber = ExtResource( 2 )
+HSlider/icons/grabber_highlight = ExtResource( 2 )
+HSlider/styles/grabber_area = SubResource( 7 )
+HSlider/styles/grabber_area_highlight = SubResource( 7 )
+HSlider/styles/slider = SubResource( 6 )
+Label/colors/font_color = Color( 0.956863, 0.937255, 0.886275, 1 )

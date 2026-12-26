@@ -1,0 +1,16 @@
+# Dibuat ulang oleh Godot
+.import/
+.mono/
+export.cfg
+
+# Hasil build dan rahasia
+build/
+*.apk
+*.aab
+*.ipa
+*.exe
+*.zip
+*.pck
+*.jks
+*.keystore
+*.password.txt

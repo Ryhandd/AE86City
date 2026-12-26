@@ -1,0 +1,44 @@
+#!/bin/bash
+# Main sebentar di emulator Android: masuk mobil, gigi 1, gas. Lalu cek suara yang benar-benar keluar.
+set -u
+APP=com.ryhandd.ae86city
+mkdir -p foto
+adb shell settings put secure immersive_mode_confirmations confirmed
+adb install -r emulator.apk || exit 1
+adb logcat -c
+adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1 > /dev/null
+sleep 25
+
+foto() { adb exec-out screencap -p > "foto/$1.png"; }
+# Koordinat memakai satuan tampilan game (1280 x 720)
+ketuk() { adb shell input tap $(($1 * 3 / 2)) $(($2 * 3 / 2)); }
+geser() { adb shell input swipe $(($1 * 3 / 2)) $(($2 * 3 / 2)) $(($3 * 3 / 2)) $(($4 * 3 / 2)) "$5"; }
+suara() {
+  adb shell dumpsys media.audio_flinger > "foto/suara-$1.txt"
+  echo "== suara $1"
+  grep -A6 "Signal power history" "foto/suara-$1.txt" | head -24
+}
+
+foto 1-menu
+ketuk 200 320          # Main
+sleep 3
+foto 2-jalan
+geser 150 570 260 570 350   # mendekat ke mobil
+sleep 2
+foto 3-dekat
+ketuk 1160 450         # MASUK
+sleep 4
+foto 4-langsam
+suara langsam
+ketuk 1204 450         # naik ke gigi 1
+sleep 1
+geser 1180 610 1182 611 9000 &   # tahan GAS
+sleep 5
+foto 5-ngegas
+suara ngegas
+wait
+sleep 4
+foto 6-sesudah
+adb logcat -d | grep -iE "godot|SCRIPT|AudioTrack|libOpenSLES|FATAL" > foto/log.txt
+echo "== log"; grep -iE "error|fatal|warn" foto/log.txt | head -20
+adb shell pidof $APP || { echo "Game mati"; exit 1; }

@@ -12,7 +12,6 @@ Jalan kaki, masuk mobil, lalu keliling kota. Mesinnya dihitung dari data asli 4A
 [![Downloads](https://img.shields.io/github/downloads/Ryhandd/AE86City/total?style=for-the-badge&color=c6ff4a&labelColor=0b0f14)](https://github.com/Ryhandd/AE86City/releases)
 [![Build](https://img.shields.io/github/actions/workflow/status/Ryhandd/AE86City/build.yml?style=for-the-badge&labelColor=0b0f14&label=build)](https://github.com/Ryhandd/AE86City/actions/workflows/build.yml)
 ![Godot](https://img.shields.io/badge/Godot-3.5-478cbf?style=for-the-badge&logo=godotengine&logoColor=white&labelColor=0b0f14)
-![Platform](https://img.shields.io/badge/Windows%20%C2%B7%20Android%20%C2%B7%20iOS-9cc4d6?style=for-the-badge&labelColor=0b0f14)
 ![License](https://img.shields.io/badge/license-MIT-a9b5c1?style=for-the-badge&labelColor=0b0f14)
 
 [**Download versi terbaru**](https://github.com/Ryhandd/AE86City/releases/latest) · [Changelog](CHANGELOG.md) · [Laporkan masalah](https://github.com/Ryhandd/AE86City/issues)

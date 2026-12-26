@@ -131,7 +131,7 @@ jobs:
     name: Coba di simulator iPhone
     if: github.ref_type == 'branch'
     needs: ekspor
-    runs-on: macos-15
+    runs-on: macos-15-intel # pustaka simulator Godot 3.5 hanya untuk x86_64
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -142,7 +142,7 @@ jobs:
         run: |
           cd ios
           xcodebuild -project AE86City.xcodeproj -scheme AE86City -configuration Release -sdk iphonesimulator \
-            -derivedDataPath ../hasil IPHONEOS_DEPLOYMENT_TARGET=12.0 ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            -derivedDataPath ../hasil IPHONEOS_DEPLOYMENT_TARGET=12.0 ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > ../xcode.log 2>&1 \
             || (grep -E "error|Undefined|ld:" ../xcode.log | head -40; tail -30 ../xcode.log; exit 1)
           cd ..

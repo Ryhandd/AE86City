@@ -10,8 +10,7 @@ uniform vec4 emisi : hint_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float kuat_emisi = 0.0;
 uniform float pakai_warna = 1.0;
 
-varying vec3 depan;
-varying vec3 belakang;
+varying vec3 hasil;
 
 const vec3 ATAS = vec3(0.631, 0.804, 0.906);
 const vec3 SAMPING = vec3(0.523, 0.659, 0.745);
@@ -26,13 +25,15 @@ vec3 langit(float y) {
 }
 
 void vertex() {
-	float y = clamp(normalize((WORLD_MATRIX * vec4(NORMAL, 0.0)).xyz).y, -1.0, 1.0);
+	vec3 arah = normalize((WORLD_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	// Dilihat dari belakang? Dihitung dari letak kamera, bukan FRONT_FACING, karena di sebagian
+	// perangkat Android nilainya terbalik (jalan jadi gelap, langit-langit mobil jadi terang).
+	vec3 ke_kamera = CAMERA_MATRIX[3].xyz - (WORLD_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float y = clamp(dot(arah, ke_kamera) < 0.0 ? -arah.y : arah.y, -1.0, 1.0);
 	vec3 warna = albedo.rgb * mix(vec3(1.0), COLOR.rgb, pakai_warna);
-	vec3 tambah = PANTUL + emisi.rgb * kuat_emisi;
-	depan = warna * langit(y) + tambah;
-	belakang = warna * langit(-y) + tambah;
+	hasil = warna * langit(y) + PANTUL + emisi.rgb * kuat_emisi;
 }
 
 void fragment() {
-	ALBEDO = FRONT_FACING ? depan : belakang;
+	ALBEDO = hasil;
 }

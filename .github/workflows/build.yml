@@ -152,11 +152,18 @@ jobs:
           xcrun simctl install "$UDID" hasil/Build/Products/Release-iphonesimulator/*.app
           mkdir -p foto
           xcrun simctl launch --stdout="$PWD/foto/keluaran.txt" --stderr="$PWD/foto/error.txt" "$UDID" com.ryhandd.ae86city
-          sleep 25
-          xcrun simctl io "$UDID" screenshot foto/ios-menu.png
+          # Simulator menggambar tanpa GPU, jadi memuat kota bisa lama. Layar hitam menghasilkan PNG kecil.
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            sleep 20
+            xcrun simctl io "$UDID" screenshot foto/ios-menu.png
+            BESAR=$(stat -f%z foto/ios-menu.png); echo "$((i * 20)) detik: $BESAR byte"
+            if [ "$BESAR" -gt 60000 ]; then break; fi
+          done
+          test "$BESAR" -gt 60000 || echo "Layar tetap hitam" > foto/HITAM.txt
           sleep 5
           echo "Masih jalan?"; xcrun simctl spawn "$UDID" launchctl list | grep ae86city
           cat foto/keluaran.txt foto/error.txt || true
+          test ! -f foto/HITAM.txt
 
       - uses: actions/upload-artifact@v4
         if: always()

@@ -217,7 +217,7 @@ Ngebut sampai sekitar 40 km/jam, belokkan setir, ketuk rem tangan (<kbd>Spasi</k
 <details>
 <summary><b>Foto dari mode foto tersimpan di mana?</b></summary>
 
-Di folder **Pictures → AE86 City**. Kalau HP-nya tidak mengizinkan, tombol di layar disembunyikan sebentar supaya bisa diambil dengan tangkapan layar biasa.
+Di folder **Pictures → AE86 City**, atau **Download → AE86 City** di HP. Kalau HP-nya tidak mengizinkan, tombol di layar disembunyikan sebentar supaya bisa diambil dengan tangkapan layar biasa.
 </details>
 
 ## Struktur proyek

@@ -47,7 +47,7 @@ sleep 2
 ketuk 214 668          # Jepret
 sleep 1
 foto 8-mode-foto
-adb shell ls -la "/sdcard/Pictures/AE86 City" | tee foto/hasil-jepret.txt
+adb shell find /sdcard/Pictures /sdcard/Download /sdcard/Documents -type f | tee foto/hasil-jepret.txt
 sleep 5
 ketuk 1104 668         # Tutup, kembali ke jeda
 sleep 2
@@ -62,3 +62,4 @@ foto 11-balapan
 adb logcat -d | grep -iE "godot|SCRIPT|AudioTrack|libOpenSLES|FATAL" > foto/log.txt
 echo "== log"; grep -iE "error|fatal|warn" foto/log.txt | head -20
 adb shell pidof $APP || { echo "Game mati"; exit 1; }
+grep -q "AE86 City.*png" foto/hasil-jepret.txt || { echo "Mode foto tidak menyimpan gambar"; exit 1; }

@@ -376,13 +376,15 @@ func jepret():
 
 
 func _simpan(gambar, nama):
-	var induk = OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
-	if induk == "":
-		return ""
-	var letak = induk.plus_file("AE86 City")
-	if Directory.new().make_dir_recursive(letak) != OK:
-		return ""
-	return letak if gambar.save_png(letak.plus_file(nama)) == OK else ""
+	# Android baru menolak folder Pictures tanpa izin penyimpanan, tapi Download dan Documents boleh
+	for jenis in [OS.SYSTEM_DIR_PICTURES, OS.SYSTEM_DIR_DOWNLOADS, OS.SYSTEM_DIR_DOCUMENTS]:
+		var induk = OS.get_system_dir(jenis)
+		if induk == "":
+			continue
+		var letak = induk.plus_file("AE86 City")
+		if Directory.new().make_dir_recursive(letak) == OK and gambar.save_png(letak.plus_file(nama)) == OK:
+			return letak
+	return ""
 
 
 # ---------------------------------------------------------------- replay

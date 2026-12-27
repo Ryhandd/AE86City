@@ -57,6 +57,7 @@ shape = SubResource( 2 )
 
 [node name="Camera" type="Camera" parent="."]
 transform = Transform( -1, 0, 8.74228e-08, 0, 1, 0, -8.74228e-08, 0, -1, -0.95, 1.8, -0.75 )
-far = 300.0
+near = 0.1
+far = 1900.0
 
 [editable path="toyota ae86"]

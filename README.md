@@ -6,7 +6,7 @@
 
 **Game menyetir Toyota AE86 di kota low-poly, untuk Windows, Android, dan iOS**
 
-Jalan kaki, masuk mobil, lalu keliling kota. Mesinnya dihitung dari data asli 4A-GE, giginya bisa manual atau otomatis.
+Keliling kota besar, drift, balapan melawan rekor sendiri, atau antar tahu malam-malam. Mesinnya dihitung dari data asli 4A-GE, giginya bisa manual atau otomatis.
 
 [![Release](https://img.shields.io/github/v/release/Ryhandd/AE86City?style=for-the-badge&color=ff9f1c&labelColor=0b0f14)](https://github.com/Ryhandd/AE86City/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Ryhandd/AE86City/total?style=for-the-badge&color=c6ff4a&labelColor=0b0f14)](https://github.com/Ryhandd/AE86City/releases)
@@ -47,14 +47,21 @@ Jalan kaki, masuk mobil, lalu keliling kota. Mesinnya dihitung dari data asli 4A
 | ⚙️ | **Manual atau otomatis** | Girboks T50 5 percepatan plus mundur. Bisa pindah gigi sendiri atau diserahkan ke mobil. |
 | 🦶 | **Kopling pilihan** | Khusus manual: kopling otomatis (bawaan) atau diinjak sendiri. |
 | 🧱 | **Tabrakan yang wajar** | Nabrak atau nempel di mobil lain tidak mematikan mesin. Ban belakang yang selip, lalu mobil bisa langsung mundur. |
-| 🌀 | **Drift rem tangan** | Belok sambil menarik rem tangan, lalu tahan gas. Ban yang selip meninggalkan bekas di aspal. |
+| 🌀 | **Drift rem tangan** | Belok sambil menarik rem tangan, lalu tahan gas. Ban yang selip berasap, berdecit, dan meninggalkan bekas di aspal. |
+| 🏆 | **Skor drift** | Makin miring, kencang, dan lama, makin besar. Sambung drift-nya untuk pengali sampai x5. Nabrak, hangus. |
+| 🗺️ | **Kota besar** | Empat kota disambung jadi satu: 9 perempatan berlampu merah, jalan tepi, dan peta kecil yang bisa dibesarkan. |
+| ⏱️ | **Balapan waktu** | Tiga rute dengan gerbang. Rekormu tersimpan dan muncul lagi sebagai mobil bayangan. |
+| 📦 | **Antar tahu** | Ambil di toko, antar sebelum waktunya habis. Rem mendadak, belok kasar, dan tabrakan merusak tahunya. |
+| 🌙 | **Siang, sore, malam** | Waktunya berjalan sendiri atau dikunci. Malam hari lampu jalan, jendela, dan lampu mobil menyala. |
+| 📸 | **Mode foto dan replay** | Kamera bebas untuk memotret, dan putar ulang 20 detik terakhir dari empat sudut, bisa gerak lambat. |
 | 🚦 | **Lalu lintas hidup** | 20 mobil NPC (14 di HP) yang belok, pindah lajur, patuh lampu merah, parkir, dan menyalakan sein. |
-| 🏃 | **Karakter utama** | Pembalap dengan animasi diam, jalan, lari, dan lompat. |
+| 🏃 | **Karakter utama** | Pembalap dengan animasi diam, jalan, lari, dan lompat. Di mobil dia duduk dan memutar setir. |
 | 🎛️ | **Meteran analog** | Jarum putaran mesin, kecepatan km/jam, posisi gigi, serta pedal gas dan kopling. |
 | 📱 | **Tombol sentuh** | Setir, gas, rem, rem tangan, dan gigi bisa ditekan bersamaan dengan beberapa jari. |
+| 🎮 | **Gamepad** | Stik tata letak Xbox bisa dipakai untuk semuanya, termasuk menu. |
 | 🎥 | **Kamera bebas** | Dari kursi sopir, atau dari luar dan bisa diputar 360 derajat. Saat jalan kaki juga bisa dari belakang karakter. |
 | 🔊 | **Suara mesin** | Nadanya mengikuti putaran mesin, lengkap dengan suara starter. |
-| 📦 | **Ringan** | Unduhan 11 sampai 26 MB. APK-nya tidak meminta izin apa pun, termasuk internet. |
+| 🪶 | **Ringan** | Unduhan sekitar 12 sampai 28 MB. APK-nya tidak meminta izin apa pun, termasuk internet. |
 
 ## Tampilan
 
@@ -63,8 +70,12 @@ Jalan kaki, masuk mobil, lalu keliling kota. Mesinnya dihitung dari data asli 4A
 | Kursi sopir | Kamera luar |
 |:---:|:---:|
 | <img src="docs/screenshots/kabin.jpg" width="420" alt="Menyetir dari kursi sopir"> | <img src="docs/screenshots/kamera-luar.jpg" width="420" alt="Kamera dari belakang mobil"> |
-| **Tombol sentuh di Android** | **Pengaturan** |
-| <img src="docs/screenshots/android.jpg" width="420" alt="Tombol sentuh di Android"> | <img src="docs/screenshots/pengaturan.jpg" width="420" alt="Halaman Pengaturan"> |
+| **Drift** | **Malam hari** |
+| <img src="docs/screenshots/drift.jpg" width="420" alt="Drift dengan asap ban dan skor"> | <img src="docs/screenshots/malam.jpg" width="420" alt="Kota di malam hari dengan lampu mobil"> |
+| **Balapan waktu** | **Peta kota** |
+| <img src="docs/screenshots/balapan.jpg" width="420" alt="Balapan waktu melawan mobil bayangan"> | <img src="docs/screenshots/peta.jpg" width="420" alt="Peta besar dengan letak balapan dan toko tahu"> |
+| **Tombol sentuh di HP** | **Pengaturan** |
+| <img src="docs/screenshots/android.jpg" width="420" alt="Tombol sentuh di HP"> | <img src="docs/screenshots/pengaturan.jpg" width="420" alt="Halaman Pengaturan"> |
 
 </div>
 
@@ -96,7 +107,26 @@ Semua berkas ada di halaman [Releases](https://github.com/Ryhandd/AE86City/relea
 | <kbd>F</kbd> | | Starter, kalau mesin mati |
 | <kbd>C</kbd> | Ganti kamera | Ganti kamera, lalu geser mouse untuk memutarnya |
 | <kbd>T</kbd> | | Balikkan mobil |
+| <kbd>Enter</kbd> | | Mulai balapan atau antar tahu, saat berada di lingkarannya |
+| <kbd>V</kbd> | | Replay |
+| <kbd>P</kbd> | Mode foto | Mode foto |
+| <kbd>M</kbd> | Peta besar | Peta besar |
 | <kbd>Esc</kbd> | Jeda | Jeda |
+
+### Gamepad
+
+| Tombol | Jalan kaki | Di dalam mobil |
+|---|---|---|
+| Stik kiri | Jalan | Setir |
+| Stik kanan | Menengok | Memutar kamera |
+| RT dan LT | | Gas dan rem |
+| A | Lompat | Rem tangan |
+| B | | Kopling (mode injak sendiri) |
+| RB dan LB | Lari (RB) | Naik dan turun gigi |
+| X | Masuk mobil | Turun |
+| Y | Ganti kamera | Ganti kamera |
+| Panah atas, bawah, kanan | | Balikkan mobil, starter, mulai balapan |
+| Back dan Start | Peta besar, jeda | Peta besar, jeda |
 
 ### HP dan tablet
 
@@ -104,6 +134,9 @@ Semua berkas ada di halaman [Releases](https://github.com/Ryhandd/AE86City/relea
 - **Menyetir:** panah kiri dan kanan untuk setir, **GAS** dan **REM** di kanan, panah atas dan bawah untuk gigi.
 - **Kamera:** ketuk **KAM**, lalu geser layar untuk memutarnya.
 - **Kopling injak sendiri:** tahan **KOPLING**, ketuk panah atas, tahan **GAS**, lalu lepas **KOPLING**. Tombol **START** muncul kalau mesin mati.
+- **Peta:** ketuk peta kecil untuk membesarkannya.
+- **Balapan dan antar tahu:** masuk ke lingkarannya di jalan lalu ketuk **MULAI**, atau pilih dari menu jeda.
+- **Mode foto dan replay:** dari menu jeda. Tombol **REPLAY** juga muncul sesudah drift yang bagus.
 
 ## Pengaturan
 
@@ -113,6 +146,8 @@ Semua berkas ada di halaman [Releases](https://github.com/Ryhandd/AE86City/relea
 | Kopling (khusus manual) | Injak sendiri, Otomatis | Otomatis |
 | Suara | 0 sampai 100 | 80 |
 | Kecepatan kamera | 20 sampai 200 | 100 |
+| Waktu | Berjalan (satu hari 18 menit), Siang, Sore, Malam | Berjalan |
+| Jarak pandang | Dekat, Sedang, Jauh (makin jauh makin berat) | Sedang |
 | Layar penuh (laptop) | Mati, Nyala | Mati |
 | Tombol sentuh di layar | Mati, Nyala | Nyala di HP, mati di laptop |
 
@@ -162,6 +197,12 @@ Mundur cuma bisa saat mobil hampir berhenti. Turun gigi ditolak kalau putaran me
 </details>
 
 <details>
+<summary><b>Gamenya patah-patah.</b></summary>
+
+Ubah **Pengaturan → Jarak pandang** ke **Dekat**.
+</details>
+
+<details>
 <summary><b>Tidak ada suara di HP.</b></summary>
 
 Naikkan volume media, lalu cek **Pengaturan → Suara** di dalam game. Kalau masih sunyi, buat [issue](https://github.com/Ryhandd/AE86City/issues) berisi tipe HP dan versi Android-nya.
@@ -171,6 +212,12 @@ Naikkan volume media, lalu cek **Pengaturan → Suara** di dalam game. Kalau mas
 <summary><b>Bagaimana cara drift?</b></summary>
 
 Ngebut sampai sekitar 40 km/jam, belokkan setir, ketuk rem tangan (<kbd>Spasi</kbd>), lalu tahan gas sambil tetap mengarahkan setir. Lepas setir untuk meluruskan mobil.
+</details>
+
+<details>
+<summary><b>Foto dari mode foto tersimpan di mana?</b></summary>
+
+Di folder **Pictures → AE86 City**. Kalau HP-nya tidak mengizinkan, tombol di layar disembunyikan sebentar supaya bisa diambil dengan tangkapan layar biasa.
 </details>
 
 ## Struktur proyek
@@ -184,16 +231,24 @@ AE86City/
 ├── player.gd / .tscn        # jalan kaki, fpp.gd untuk arah pandang
 ├── pembalap 1.*             # model dan animasi karakter utama
 ├── lalu lintas.gd           # memunculkan mobil NPC, lampu merah, giliran di persimpangan
-├── jalur.gd                 # peta lajur, sambungan, dan tempat parkir
+├── jalur.gd                 # peta lajur 5 x 5 jalan, sambungan, dan tempat parkir
+├── kota.gd                  # menyambung 4 kota: marka jalan, lampu merah, rona gedung
 ├── mobil npc.gd / .tscn     # cara tiap mobil NPC menyetir
 ├── car npc 1-5.glb          # model mobil NPC, disatukan oleh impor mobil npc.gd
 ├── bekas ban.gd             # jejak ban di aspal
-├── town 1.glb / .tscn       # kota
+├── skor drift.gd            # poin, pengali, dan rekor drift
+├── acara.gd                 # balapan waktu, mobil bayangan, dan antar tahu
+├── studio.gd                # mode foto dan replay
+├── sopir.gd                 # karakter yang duduk dan memegang setir
+├── town 1.glb / .tscn       # satu kota, dioptimalkan oleh impor kota.gd
 ├── hud.gd, meteran.gd       # petunjuk dan meteran analog
+├── peta.gd                  # peta kecil dan peta besar
+├── gamepad.gd               # tombol stik saat jalan kaki dan menyetir
 ├── sentuh.gd                # tombol sentuh untuk HP
 ├── menu.gd / .tscn          # menu, jeda, pengaturan, dan daftar kontrol
-├── pengaturan.gd            # menyimpan pilihan pemain
-├── cahaya.gd / .shader      # pencahayaan ringan untuk HP dan laptop kentang
+├── pengaturan.gd, rekor.gd  # menyimpan pilihan dan rekor pemain
+├── cahaya.gd / .shader      # jam, lampu malam, dan pencahayaan ringan untuk laptop kentang
+├── langit.shader            # langit siang, sore, dan malam berbintang
 ├── suara/  ikon/  font/
 ├── docs/                    # gambar README
 ├── export_presets.cfg       # Windows, Android, iOS, dan Android untuk emulator

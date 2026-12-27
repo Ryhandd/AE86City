@@ -22,7 +22,7 @@ script = ExtResource( 3 )
 cull_mask = 1047553
 fov = 90.0
 near = 0.1
-far = 300.0
+far = 1900.0
 
 [node name="pivot" type="Spatial" parent="."]
 

@@ -11,6 +11,8 @@ const MODEL = [
 const JUMLAH = 20
 const JUMLAH_HP = 14
 const PELUANG_PARKIR = 0.4
+const JAUH_MUNCUL = 470.0
+const JAUH_HILANG = 560.0
 const LAMA_HIJAU = 9.0
 const LAMA_KUNING = 2.2
 const LAMA_KOSONG = 1.3 # semua merah sebentar
@@ -34,10 +36,11 @@ var mobil = []
 var benda = [] # semua yang bisa menghalangi jalan
 var penabrak = [] # yang sedang bergerak bebas dan bisa menabrak
 var waktu = 0.0
-var giliran = 0
-var sisa_giliran = LAMA_HIJAU
+var giliran = [] # tiap perempatan: nomor arah yang sedang jalan
+var sisa_giliran = [] # detik hijau yang tersisa, minus = kuning lalu semua merah
+var urutan_periksa = 0
 var bahan_roda = ShaderMaterial.new()
-var lampu = {}
+var lampu = [] # tiap perempatan: {nama: [bahan, arah yang menyala]}
 var letak_kamera = Vector2()
 var ae86_benda = Benda.new()
 var orang_benda = Benda.new()
@@ -54,6 +57,7 @@ func _ready():
 	bahan_roda.set_shader_param("albedo", Color.white)
 	bahan_roda.set_shader_param("pakai_warna", 1.0)
 	_pasang_lampu_merah()
+	_ganti_giliran()
 	_segarkan_benda(0.0)
 	for i in range(JUMLAH_HP if OS.has_feature("mobile") else JUMLAH):
 		var m = MOBIL.instance()
@@ -69,8 +73,13 @@ func _exit_tree():
 	jalur.bersihkan()
 
 
+# Muncul lebih jauh dari "jauh", tapi masih di sekitar pemain supaya jalannya tidak sepi
 func _munculkan(m, jauh, parkir):
-	var semua = jalur.lajur.values()
+	var pusat = ae86_benda.tengah if ae86.is_driving else orang_benda.tengah
+	var semua = []
+	for l in jalur.lajur.values():
+		if l.kotak.grow(JAUH_MUNCUL).has_point(pusat):
+			semua.append(l)
 	for _coba in range(80):
 		var l = semua[randi() % semua.size()]
 		if parkir and not l.tempat_parkir.empty():
@@ -94,17 +103,36 @@ func pindahkan(m):
 
 
 func _jauh(p, jauh):
-	return p.distance_to(ae86_benda.tengah) > jauh and p.distance_to(orang_benda.tengah) > jauh
+	var pusat = ae86_benda.tengah if ae86.is_driving else orang_benda.tengah
+	return p.distance_to(ae86_benda.tengah) > jauh and p.distance_to(pusat) > jauh and p.distance_to(pusat) < JAUH_MUNCUL
+
+
+# Mobil yang tertinggal jauh dipindah ke sekitar pemain. Cukup satu yang diperiksa tiap langkah.
+func _daur_ulang():
+	urutan_periksa = (urutan_periksa + 1) % mobil.size()
+	var m = mobil[urutan_periksa]
+	var pusat = ae86_benda.tengah if ae86.is_driving else orang_benda.tengah
+	if m.tengah.distance_to(pusat) > JAUH_HILANG and tak_terlihat(m.tengah):
+		_munculkan(m, 310.0, randf() < 0.2)
 
 
 func _physics_process(delta):
 	waktu += delta
 	_segarkan_benda(delta)
-	sisa_giliran -= delta
-	if sisa_giliran < -LAMA_KUNING - LAMA_KOSONG:
-		giliran = (giliran + 1) % 4
-		sisa_giliran = LAMA_HIJAU
-	_nyalakan_lampu()
+	_ganti_giliran()
+	_daur_ulang()
+
+
+# Tiap perempatan mulai di waktu yang berbeda, jadi lampunya tidak serempak satu kota
+func _ganti_giliran():
+	var lama = LAMA_HIJAU + LAMA_KUNING + LAMA_KOSONG
+	giliran.resize(9)
+	sisa_giliran.resize(9)
+	for n in range(9):
+		var t = waktu + n * 5.3
+		giliran[n] = int(t / lama) % 4
+		sisa_giliran[n] = LAMA_HIJAU - fmod(t, lama)
+		_nyalakan_lampu(n)
 
 
 func _segarkan_benda(delta):
@@ -166,9 +194,9 @@ func lawan_kosong(m, jauh):
 
 func boleh_lewat(k, m, sisa, tak_sempat_rem):
 	if k.lampu >= 0:
-		if k.lampu != giliran or sisa_giliran < -LAMA_KUNING:
+		if k.lampu != giliran[k.simpang] or sisa_giliran[k.simpang] < -LAMA_KUNING:
 			return false
-		if sisa_giliran < 0.0 and not tak_sempat_rem:
+		if sisa_giliran[k.simpang] < 0.0 and not tak_sempat_rem:
 			return false
 	for lain in k.konflik:
 		for p in lain.pemakai:
@@ -209,34 +237,36 @@ func tak_terlihat(p):
 # ---------------------------------------------------------------- lampu merah
 
 func _pasang_lampu_merah():
-	var tiang = get_node_or_null("../town 1/Kota_Lampu_Merah")
-	if tiang == null:
-		return
-	for i in range(tiang.mesh.get_surface_count()):
-		var asli = tiang.mesh.surface_get_material(i)
-		if asli.resource_name in ["Lampu Merah", "Lampu Kuning", "Lampu Hijau"]:
-			var b = ShaderMaterial.new()
-			b.shader = preload("res://lampu merah.shader")
-			b.set_shader_param("albedo", asli.albedo_color)
-			tiang.set_surface_material(i, b)
-			lampu[asli.resource_name] = [b, Plane()]
+	for tiang in get_node("../kota").tiang:
+		var isi = {}
+		for i in range(tiang.mesh.get_surface_count()):
+			var asli = tiang.mesh.surface_get_material(i)
+			if asli.resource_name in ["Lampu Merah", "Lampu Kuning", "Lampu Hijau"]:
+				var b = ShaderMaterial.new()
+				b.shader = preload("res://lampu merah.shader")
+				b.set_shader_param("albedo", asli.albedo_color)
+				tiang.set_surface_material(i, b)
+				isi[asli.resource_name] = [b, Plane()]
+		lampu.append(isi)
 
 
-func _nyalakan_lampu():
+func _nyalakan_lampu(n):
 	var merah = [1.0, 1.0, 1.0, 1.0]
 	var kuning = [0.0, 0.0, 0.0, 0.0]
 	var hijau = [0.0, 0.0, 0.0, 0.0]
-	if sisa_giliran > 0.0:
-		hijau[giliran] = 1.0
-		merah[giliran] = 0.0
-	elif sisa_giliran > -LAMA_KUNING:
-		kuning[giliran] = 1.0
-		merah[giliran] = 0.0
+	var arah = giliran[n]
+	if sisa_giliran[n] > 0.0:
+		hijau[arah] = 1.0
+		merah[arah] = 0.0
+	elif sisa_giliran[n] > -LAMA_KUNING:
+		kuning[arah] = 1.0
+		merah[arah] = 0.0
 	var isi = {"Lampu Merah": merah, "Lampu Kuning": kuning, "Lampu Hijau": hijau}
-	for nama in lampu:
+	for nama in lampu[n]:
 		# Lampu yang menghadap +X dilihat mobil dari timur, -X dari barat, +Z dari selatan, -Z dari utara
 		var a = isi[nama]
 		var nyala = Plane(a[3], a[1], a[0], a[2])
-		if nyala != lampu[nama][1]:
-			lampu[nama][1] = nyala
-			lampu[nama][0].set_shader_param("nyala", nyala)
+		var l = lampu[n][nama]
+		if nyala != l[1]:
+			l[1] = nyala
+			l[0].set_shader_param("nyala", nyala)

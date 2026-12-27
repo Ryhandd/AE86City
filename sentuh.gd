@@ -11,11 +11,14 @@ const TAHAN = {
 }
 const SEKALI = {
 	"masuk": "interact", "keluar": "interact", "naik": "gigi_naik", "turun": "gigi_turun",
-	"starter": "starter", "kamera": "ganti_kamera", "reset": "reset_mobil", "jeda": "ui_cancel"
+	"starter": "starter", "kamera": "ganti_kamera", "reset": "reset_mobil", "jeda": "ui_cancel",
+	"mulai": "mulai_acara", "replay": "replay"
 }
 const JARI_STIK = 90.0
 
 var mobil = null
+var acara = null
+var studio = null
 var tombol = {} # nama: [posisi, jari-jari, tulisan]
 var jari = {} # nomor jari: nama tombol, "stik", atau "lihat"
 var stik_pusat = Vector2()
@@ -86,6 +89,10 @@ func _susun():
 		tombol["lari"] = [Vector2(kanan - 250, bawah - 90), 58, "LARI"]
 		if mobil.player_near:
 			tombol["masuk"] = [Vector2(kanan - 120, bawah - 270), 66, "MASUK"]
+	if acara.tawaran >= 0:
+		tombol["mulai"] = [Vector2(kiri + a.size.x / 2.0, bawah - 90), 62, "MULAI"]
+	elif mobil.is_driving and studio.tawaran > 0.0:
+		tombol["replay"] = [Vector2(kiri + a.size.x / 2.0, bawah - 80), 52, "REPLAY"]
 	# Lepaskan tombol yang barusan hilang, misalnya saat turun dari mobil
 	for nama in lama:
 		if not tombol.has(nama):

@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.2.0] - 2026-12-27
+
+- Kotanya jadi empat kali lebih luas: empat kota disambung, dengan 9 perempatan berlampu merah dan warna gedung yang berbeda di tiap kota.
+- Skor drift dengan pengali sampai x5. Nabrak membuat poinnya hangus.
+- Balapan waktu di tiga rute: Putaran Pusat, Angka Delapan, dan Keliling Kota. Rekornya tersimpan dan muncul sebagai mobil bayangan.
+- Misi antar tahu: ada batas waktu, dan tahunya rusak kalau mobil diguncang atau menabrak.
+- Siang, sore, dan malam. Lampu jalan, jendela, dan lampu mobil menyala saat gelap. Waktunya bisa berjalan atau dikunci lewat Pengaturan.
+- Asap dan suara decit saat ban selip.
+- Peta kecil yang berputar mengikuti mobil, dan peta besar lewat M atau ketuk petanya.
+- Mode foto dengan kamera bebas, dan replay 20 detik terakhir dari empat sudut kamera.
+- Gamepad bisa dipakai untuk menyetir, jalan kaki, dan menu.
+- Sopirnya kelihatan duduk dan memutar setir.
+- Gedung terlihat dari lebih jauh. Jaraknya bisa diatur lewat Pengaturan, Jarak pandang.
+
 ## [1.1.0] - 2026-12-27
 
 - 20 mobil NPC (14 di HP) dari 5 model baru. Mereka menyetir sendiri: belok, pindah lajur, berhenti di lampu merah, parkir di tepi jalan, lalu jalan lagi, lengkap dengan lampu sein dan lampu rem.
@@ -23,5 +37,6 @@ Rilis pertama untuk Windows, Android, dan iOS.
 - Suara mesin dan starter dengan nada yang bisa dikeluarkan speaker HP.
 - Meteran analog, tombol sentuh, serta kamera dalam dan luar.
 
+[1.2.0]: https://github.com/Ryhandd/AE86City/releases/tag/1.2.0
 [1.1.0]: https://github.com/Ryhandd/AE86City/releases/tag/1.1.0
 [1.0.0]: https://github.com/Ryhandd/AE86City/releases/tag/1.0.0

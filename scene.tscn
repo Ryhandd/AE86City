@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=2]
+[gd_scene load_steps=17 format=2]
 
 [ext_resource path="res://player.tscn" type="PackedScene" id=1]
 [ext_resource path="res://town 1.tscn" type="PackedScene" id=2]
@@ -7,28 +7,44 @@
 [ext_resource path="res://menu.tscn" type="PackedScene" id=5]
 [ext_resource path="res://cahaya.gd" type="Script" id=6]
 [ext_resource path="res://lalu lintas.gd" type="Script" id=7]
+[ext_resource path="res://kota.gd" type="Script" id=8]
+[ext_resource path="res://acara.gd" type="Script" id=9]
+[ext_resource path="res://skor drift.gd" type="Script" id=10]
+[ext_resource path="res://studio.gd" type="Script" id=11]
 
 [sub_resource type="BoxShape" id=1]
-extents = Vector3( 432, 60, 2 )
+extents = Vector3( 866, 60, 2 )
 
 [sub_resource type="BoxShape" id=2]
-extents = Vector3( 2, 60, 432 )
+extents = Vector3( 2, 60, 866 )
 
 [sub_resource type="SpatialMaterial" id=3]
 albedo_color = Color( 0.62, 0.7, 0.74, 1 )
 
 [sub_resource type="CubeMesh" id=4]
 material = SubResource( 3 )
-size = Vector3( 864, 3.4, 1.2 )
+size = Vector3( 1726, 3.4, 1.2 )
 
 [sub_resource type="CubeMesh" id=5]
 material = SubResource( 3 )
-size = Vector3( 1.2, 3.4, 864 )
+size = Vector3( 1.2, 3.4, 1726 )
 
 [node name="scene" type="Spatial"]
 
-[node name="town 1" parent="." instance=ExtResource( 2 )]
+[node name="kota" type="Spatial" parent="."]
+script = ExtResource( 8 )
+
+[node name="town 1" parent="kota" instance=ExtResource( 2 )]
 transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8.29448, 0 )
+
+[node name="town 2" parent="kota" instance=ExtResource( 2 )]
+transform = Transform( -4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 1.58, -8.29448, -864.13 )
+
+[node name="town 3" parent="kota" instance=ExtResource( 2 )]
+transform = Transform( -4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 864.55, -8.29448, -1.16 )
+
+[node name="town 4" parent="kota" instance=ExtResource( 2 )]
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 862.97, -8.29448, -862.97 )
 
 [node name="player" parent="." instance=ExtResource( 1 )]
 transform = Transform( -4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -38, 1.7, 131 )
@@ -39,43 +55,52 @@ transform = Transform( -1, 0, 8.74228e-08, 0, 1, 0, -8.74228e-08, 0, -1, -31.3, 
 [node name="batas kota" type="StaticBody" parent="."]
 
 [node name="utara" type="CollisionShape" parent="batas kota"]
-transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 50, -432.8 )
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 431.695, 50, -1295.8 )
 shape = SubResource( 1 )
 
 [node name="selatan" type="CollisionShape" parent="batas kota"]
-transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 50, 430 )
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 431.695, 50, 430 )
 shape = SubResource( 1 )
 
 [node name="barat" type="CollisionShape" parent="batas kota"]
-transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, -431.8, 50, 0 )
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, -431.8, 50, -432.855 )
 shape = SubResource( 2 )
 
 [node name="timur" type="CollisionShape" parent="batas kota"]
-transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 431.8, 50, 0 )
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 1294.8, 50, -432.855 )
 shape = SubResource( 2 )
 
 [node name="pagar utara" type="MeshInstance" parent="batas kota"]
-transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -431.4 )
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 431.695, 2, -1294.4 )
 mesh = SubResource( 4 )
 
 [node name="pagar selatan" type="MeshInstance" parent="batas kota"]
-transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 428.6 )
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 431.695, 2, 428.6 )
 mesh = SubResource( 4 )
 
 [node name="pagar barat" type="MeshInstance" parent="batas kota"]
-transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, -430.4, 2, 0 )
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, -430.4, 2, -432.855 )
 mesh = SubResource( 5 )
 
 [node name="pagar timur" type="MeshInstance" parent="batas kota"]
-transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 430.4, 2, 0 )
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 1293.4, 2, -432.855 )
 mesh = SubResource( 5 )
 
 [node name="lalu lintas" type="Node" parent="."]
 script = ExtResource( 7 )
 
+[node name="acara" type="Spatial" parent="."]
+script = ExtResource( 9 )
+
+[node name="skor drift" type="Node" parent="."]
+script = ExtResource( 10 )
+
 [node name="hud" parent="." instance=ExtResource( 4 )]
 
 [node name="menu" parent="." instance=ExtResource( 5 )]
+
+[node name="studio" type="CanvasLayer" parent="."]
+script = ExtResource( 11 )
 
 [node name="cahaya" type="Node" parent="."]
 script = ExtResource( 6 )

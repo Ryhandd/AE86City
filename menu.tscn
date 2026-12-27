@@ -27,7 +27,7 @@ script = ExtResource( 1 )
 
 [node name="kamera" type="Camera" parent="."]
 fov = 60.0
-far = 300.0
+far = 1900.0
 
 [node name="contoh_suara" type="AudioStreamPlayer" parent="."]
 stream = ExtResource( 3 )
@@ -55,12 +55,29 @@ alignment = 1
 custom_fonts/font = SubResource( 1 )
 text = "AE86 City"
 
-[node name="sela" type="Label" parent="layar/utama"]
-text = ""
-
 [node name="main" type="Button" parent="layar/utama"]
 rect_min_size = Vector2( 0, 64 )
 text = "Main"
+align = 0
+
+[node name="acara" type="Button" parent="layar/utama"]
+rect_min_size = Vector2( 0, 60 )
+text = "Balapan dan misi"
+align = 0
+
+[node name="studio" type="HBoxContainer" parent="layar/utama"]
+custom_constants/separation = 6
+
+[node name="foto" type="Button" parent="layar/utama/studio"]
+rect_min_size = Vector2( 0, 60 )
+size_flags_horizontal = 3
+text = "Mode foto"
+align = 0
+
+[node name="replay" type="Button" parent="layar/utama/studio"]
+rect_min_size = Vector2( 0, 60 )
+size_flags_horizontal = 3
+text = "Replay"
 align = 0
 
 [node name="atur" type="Button" parent="layar/utama"]
@@ -90,7 +107,7 @@ margin_left = 60.0
 margin_top = 40.0
 margin_right = 770.0
 margin_bottom = -40.0
-custom_constants/separation = 10
+custom_constants/separation = 5
 alignment = 1
 
 [node name="judul" type="Label" parent="layar/pengaturan"]
@@ -181,6 +198,64 @@ value = 200.0
 rect_min_size = Vector2( 80, 0 )
 align = 2
 
+[node name="waktu" type="HBoxContainer" parent="layar/pengaturan"]
+rect_min_size = Vector2( 0, 56 )
+
+[node name="nama" type="Label" parent="layar/pengaturan/waktu"]
+rect_min_size = Vector2( 180, 0 )
+custom_fonts/font = SubResource( 3 )
+text = "Waktu"
+
+[node name="0" type="Button" parent="layar/pengaturan/waktu"]
+rect_min_size = Vector2( 0, 56 )
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Berjalan"
+
+[node name="1" type="Button" parent="layar/pengaturan/waktu"]
+rect_min_size = Vector2( 0, 56 )
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Siang"
+
+[node name="2" type="Button" parent="layar/pengaturan/waktu"]
+rect_min_size = Vector2( 0, 56 )
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Sore"
+
+[node name="3" type="Button" parent="layar/pengaturan/waktu"]
+rect_min_size = Vector2( 0, 56 )
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Malam"
+
+[node name="pandang" type="HBoxContainer" parent="layar/pengaturan"]
+rect_min_size = Vector2( 0, 56 )
+
+[node name="nama" type="Label" parent="layar/pengaturan/pandang"]
+rect_min_size = Vector2( 280, 0 )
+custom_fonts/font = SubResource( 3 )
+text = "Jarak pandang"
+
+[node name="0" type="Button" parent="layar/pengaturan/pandang"]
+rect_min_size = Vector2( 0, 56 )
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Dekat"
+
+[node name="1" type="Button" parent="layar/pengaturan/pandang"]
+rect_min_size = Vector2( 0, 56 )
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Sedang"
+
+[node name="2" type="Button" parent="layar/pengaturan/pandang"]
+rect_min_size = Vector2( 0, 56 )
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Jauh"
+
 [node name="penuh" type="HBoxContainer" parent="layar/pengaturan"]
 rect_min_size = Vector2( 0, 56 )
 
@@ -244,11 +319,74 @@ alignment = 1
 custom_fonts/font = SubResource( 2 )
 text = "Kontrol"
 
-[node name="isi" type="Label" parent="layar/kontrol"]
+[node name="isi" type="HBoxContainer" parent="layar/kontrol"]
+custom_constants/separation = 40
+
+[node name="kiri" type="Label" parent="layar/kontrol/isi"]
+size_flags_horizontal = 3
+size_flags_vertical = 1
+size_flags_stretch_ratio = 1.0
 custom_fonts/font = SubResource( 3 )
+autowrap = true
+text = ""
+
+[node name="kanan" type="Label" parent="layar/kontrol/isi"]
+size_flags_horizontal = 3
+size_flags_vertical = 1
+size_flags_stretch_ratio = 1.0
+custom_fonts/font = SubResource( 3 )
+autowrap = true
 text = ""
 
 [node name="kembali" type="Button" parent="layar/kontrol"]
 rect_min_size = Vector2( 0, 64 )
+text = "Kembali"
+align = 0
+
+[node name="acara" type="VBoxContainer" parent="layar"]
+visible = false
+anchor_bottom = 1.0
+margin_left = 60.0
+margin_top = 40.0
+margin_right = 770.0
+margin_bottom = -40.0
+custom_constants/separation = 8
+alignment = 1
+
+[node name="judul" type="Label" parent="layar/acara"]
+custom_fonts/font = SubResource( 2 )
+text = "Balapan dan misi"
+
+[node name="0" type="Button" parent="layar/acara"]
+rect_min_size = Vector2( 0, 60 )
+text = ""
+align = 0
+
+[node name="1" type="Button" parent="layar/acara"]
+rect_min_size = Vector2( 0, 60 )
+text = ""
+align = 0
+
+[node name="2" type="Button" parent="layar/acara"]
+rect_min_size = Vector2( 0, 60 )
+text = ""
+align = 0
+
+[node name="3" type="Button" parent="layar/acara"]
+rect_min_size = Vector2( 0, 60 )
+text = ""
+align = 0
+
+[node name="drift" type="Label" parent="layar/acara"]
+custom_fonts/font = SubResource( 3 )
+text = ""
+
+[node name="batal" type="Button" parent="layar/acara"]
+rect_min_size = Vector2( 0, 60 )
+text = "Batalkan yang sedang jalan"
+align = 0
+
+[node name="kembali" type="Button" parent="layar/acara"]
+rect_min_size = Vector2( 0, 60 )
 text = "Kembali"
 align = 0

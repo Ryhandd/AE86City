@@ -5,13 +5,15 @@ extends Node
 signal berubah
 
 const BERKAS = "user://pengaturan.cfg"
-const DAFTAR = ["otomatis", "kopling_otomatis", "suara", "sensitivitas", "layar_penuh", "sentuh"]
+const DAFTAR = ["otomatis", "kopling_otomatis", "suara", "sensitivitas", "layar_penuh", "sentuh", "waktu", "pandang"]
 
 var otomatis = false
 var kopling_otomatis = true # khusus manual: false = kopling harus diinjak sendiri
 var suara = 0.8
 var sensitivitas = 1.0
 var layar_penuh = false
+var waktu = 0 # 0 = berjalan, 1 = siang, 2 = sore, 3 = malam
+var pandang = 1 # jarak pandang: 0 = dekat, 1 = sedang, 2 = jauh
 var sentuh = OS.has_feature("mobile")
 
 

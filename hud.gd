@@ -8,6 +8,13 @@ onready var meteran = $meteran
 onready var sentuh = $sentuh
 onready var pesan = $pesan
 onready var petunjuk = $petunjuk
+onready var peta = $peta
+onready var atas = $atas
+onready var skor = $skor
+onready var aba = $aba
+onready var acara = $"../acara"
+onready var drift = $"../skor drift"
+onready var studio = $"../studio"
 
 
 func _ready():
@@ -15,6 +22,9 @@ func _ready():
 	mobil.connect("pesan", self, "tampilkan")
 	meteran.mobil = mobil
 	sentuh.mobil = mobil
+	sentuh.acara = acara
+	sentuh.studio = studio
+	drift.connect("selesai", self, "_drift_selesai")
 	pesan.text = ""
 
 
@@ -23,9 +33,20 @@ func tampilkan(teks):
 	sisa_pesan = 2.5
 
 
+func _drift_selesai(poin, baru):
+	if poin < 200:
+		return
+	var teks = "Drift %s poin" % Rekor.ribuan(poin)
+	if baru:
+		teks += ", rekor baru!"
+	if poin >= 800 and not Pengaturan.sentuh:
+		teks += "   V untuk replay"
+	tampilkan(teks)
+
+
 func _process(delta):
 	sisa_pesan -= delta
-	pesan.visible = sisa_pesan > 0.0
+	pesan.visible = sisa_pesan > 0.0 and not peta.besar
 	sentuh.visible = Pengaturan.sentuh
 	meteran.visible = mobil.is_driving
 	var layar = sentuh.rect_size
@@ -37,13 +58,22 @@ func _process(delta):
 		meteran.rect_scale = Vector2.ONE
 		meteran.rect_position = Vector2(layar.x - 352, layar.y - 312)
 	_atur_petunjuk()
+	atas.text = acara.tulisan()
+	# Di HP pojok kanan atas dipakai tombol, jadi tulisannya digeser ke sela yang kosong
+	atas.margin_left = 220.0 if Pengaturan.sentuh else 0.0
+	pesan.margin_left = atas.margin_left
+	aba.text = acara.aba_aba()
+	skor.visible = drift.poin >= 100.0 and not peta.besar
+	if skor.visible:
+		skor.text = "%s%s" % [Rekor.ribuan(drift.poin), "  x%d" % drift.kali if drift.kali > 1 else ""]
+		skor.modulate.a = 1.0 if drift.aktif else 0.45 + 0.55 * drift.sisa / drift.JEDA
 
 
 # Contekan singkat sampai mobilnya berhasil jalan pertama kali
 func _atur_petunjuk():
 	if mobil.is_driving and mobil.kmh() > 12.0:
 		sudah_jalan = true
-	petunjuk.visible = mobil.is_driving and not sudah_jalan
+	petunjuk.visible = mobil.is_driving and not sudah_jalan and acara.aba_aba() == "" and not peta.besar
 	if not petunjuk.visible:
 		return
 	if Pengaturan.otomatis:

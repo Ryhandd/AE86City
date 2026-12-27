@@ -9,15 +9,24 @@ E  masuk mobil     C  ganti kamera
 MOBIL
 W  gas     S  rem     A D  setir     Spasi  rem tangan
 E  turun     C  ganti kamera     T  balikkan mobil
-Drift: sambil kencang, belok lalu ketuk Spasi, tahan gas.
+Drift: belok sambil kencang, ketuk Spasi, gas.
 
+LAINNYA
+M  peta     P  mode foto     V  replay
+Enter  mulai balapan di lingkaran jalan
+|
 GIGI MANUAL
-]  naik gigi     [  turun gigi     (urutannya R N 1 2 3 4 5)
-1 sampai 5  langsung pilih gigi     N  netral     R  mundur
+] naik gigi   [ turun gigi   (R N 1 2 3 4 5)
+1 sampai 5  pilih gigi   N netral   R mundur
 
 KALAU KOPLING INJAK SENDIRI
-Shift atau Q  kopling (tahan)     F  starter kalau mesin mati
-Tahan kopling, masukkan gigi 1, injak gas, lepas kopling."""
+Shift atau Q  kopling (tahan)   F  starter
+Tahan kopling, masukkan gigi 1, gas, lepas.
+
+GAMEPAD
+RT gas   LT rem   A rem tangan   Y kamera
+RB LB gigi   B kopling   X masuk dan turun
+Panah kanan mulai balapan   Back peta"""
 
 const KONTROL_SENTUH = """JALAN KAKI
 Jempol kiri untuk jalan, geser sisi kanan untuk menengok.
@@ -27,25 +36,32 @@ MOBIL
 Panah kiri kanan untuk setir, GAS dan REM di kanan.
 TURUN, BALIK (balikkan mobil), dan KAM (kamera) ada di atas.
 Drift: sambil kencang, belok lalu ketuk REM TANGAN, tahan GAS.
-
+|
 GIGI MANUAL
 Panah atas naik gigi, panah bawah turun gigi (R N 1 2 3 4 5).
 
 KALAU KOPLING INJAK SENDIRI
 Tahan KOPLING, ketuk panah atas, tahan GAS, lepas KOPLING.
-START muncul kalau mesin mati."""
+START muncul kalau mesin mati.
+
+LAINNYA
+Ketuk peta kecil untuk membesarkannya.
+Mode foto dan replay ada di menu jeda.
+Masuk ke lingkaran di jalan untuk balapan atau antar tahu."""
 
 var sudah_mulai = false
 var sudut = 0.6
 
 onready var kamera = $kamera
 onready var layar = $layar
-onready var halaman = {"utama": $layar/utama, "pengaturan": $layar/pengaturan, "kontrol": $layar/kontrol}
+onready var halaman = {"utama": $layar/utama, "pengaturan": $layar/pengaturan, "kontrol": $layar/kontrol, "acara": $layar/acara}
 onready var utama = $layar/utama
 onready var atur = $layar/pengaturan
 onready var mobil = get_tree().get_nodes_in_group("mobil")[0]
 onready var player = get_tree().get_nodes_in_group("player")[0]
 onready var hud = $"../hud"
+onready var acara = $"../acara"
+onready var studio = $"../studio"
 
 
 func _ready():
@@ -54,7 +70,17 @@ func _ready():
 	utama.get_node("kontrol").connect("pressed", self, "buka", ["kontrol"])
 	utama.get_node("ulang").connect("pressed", self, "ulang")
 	utama.get_node("keluar").connect("pressed", self, "keluar")
-	for h in ["pengaturan", "kontrol"]:
+	utama.get_node("acara").connect("pressed", self, "buka", ["acara"])
+	utama.get_node("studio/foto").connect("pressed", studio, "buka_foto")
+	utama.get_node("studio/replay").connect("pressed", studio, "buka_replay")
+	for i in range(4):
+		halaman.acara.get_node(str(i)).connect("pressed", self, "_mulai_acara", [i])
+	halaman.acara.get_node("batal").connect("pressed", self, "_batalkan_acara")
+	for i in range(4):
+		if i < 3:
+			atur.get_node("pandang/" + str(i)).connect("pressed", Pengaturan, "ubah", ["pandang", i])
+		atur.get_node("waktu/" + str(i)).connect("pressed", Pengaturan, "ubah", ["waktu", i])
+	for h in ["pengaturan", "kontrol", "acara"]:
 		halaman[h].get_node("kembali").connect("pressed", self, "buka", ["utama"])
 
 	atur.get_node("transmisi/manual").connect("pressed", Pengaturan, "ubah", ["otomatis", false])
@@ -92,6 +118,15 @@ func _process(delta):
 
 
 func _input(event):
+	if studio.mode != studio.MATI:
+		return
+	if event is InputEventJoypadButton:
+		if event.pressed and event.button_index == JOY_START:
+			get_tree().set_input_as_handled()
+			_mundur()
+			return
+		if not layar.visible:
+			return # tombol B dipakai kopling, jangan membuka jeda
 	if event.is_action_pressed("ui_cancel"):
 		get_tree().set_input_as_handled()
 		_mundur()
@@ -100,9 +135,12 @@ func _input(event):
 func _notification(apa):
 	match apa:
 		MainLoop.NOTIFICATION_WM_GO_BACK_REQUEST: # tombol kembali Android
-			_mundur()
+			if studio.mode != studio.MATI:
+				studio.tutup()
+			else:
+				_mundur()
 		MainLoop.NOTIFICATION_APP_PAUSED:
-			if sudah_mulai and not layar.visible:
+			if sudah_mulai and not layar.visible and studio.mode == studio.MATI:
 				jeda()
 
 
@@ -137,6 +175,7 @@ func _tampil(ya):
 		utama.get_node("judul").text = "Jeda" if sudah_mulai else "AE86 City"
 		utama.get_node("main").text = "Lanjut" if sudah_mulai else "Main"
 		utama.get_node("ulang").visible = sudah_mulai
+		utama.get_node("studio").visible = sudah_mulai
 	if ya or Pengaturan.sentuh:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	else:
@@ -146,10 +185,32 @@ func _tampil(ya):
 func buka(nama):
 	for h in halaman:
 		halaman[h].visible = h == nama
-	$layar/gelap.margin_right = {"utama": 560, "pengaturan": 830, "kontrol": 940}[nama]
+	$layar/gelap.margin_right = {"utama": 560, "pengaturan": 830, "kontrol": 1280, "acara": 830}[nama]
 	if nama == "kontrol":
-		halaman.kontrol.get_node("isi").text = KONTROL_SENTUH if Pengaturan.sentuh else KONTROL
+		var isi = (KONTROL_SENTUH if Pengaturan.sentuh else KONTROL).split("|")
+		halaman.kontrol.get_node("isi/kiri").text = isi[0].strip_edges()
+		halaman.kontrol.get_node("isi/kanan").text = isi[1].strip_edges()
+	if nama == "acara":
+		_isi_acara()
 	halaman[nama].get_node("main" if nama == "utama" else "kembali").grab_focus()
+
+
+func _isi_acara():
+	for i in range(4):
+		halaman.acara.get_node(str(i)).text = "%s, %s" % [acara.nama_acara(i), acara.rekor_acara(i)]
+	halaman.acara.get_node("drift").text = "Skor drift terbaik  %s\nSkor drift hari ini  %s" % [
+		Rekor.ribuan($"../skor drift".terbaik), Rekor.ribuan($"../skor drift".total)]
+	halaman.acara.get_node("batal").visible = acara.keadaan != acara.SANTAI
+
+
+func _mulai_acara(i):
+	mulai()
+	acara.mulai(i)
+
+
+func _batalkan_acara():
+	acara.batalkan()
+	mulai()
 
 
 func ulang():
@@ -182,6 +243,10 @@ func _segarkan():
 	atur.get_node("kopling/otomatis").pressed = Pengaturan.kopling_otomatis
 	atur.get_node("sentuh/mati").pressed = not Pengaturan.sentuh
 	atur.get_node("sentuh/nyala").pressed = Pengaturan.sentuh
+	for i in range(4):
+		if i < 3:
+			atur.get_node("pandang/" + str(i)).pressed = Pengaturan.pandang == i
+		atur.get_node("waktu/" + str(i)).pressed = Pengaturan.waktu == i
 	atur.get_node("penuh/mati").pressed = not Pengaturan.layar_penuh
 	atur.get_node("penuh/nyala").pressed = Pengaturan.layar_penuh
 	atur.get_node("suara/angka").text = str(int(round(Pengaturan.suara * 100)))

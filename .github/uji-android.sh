@@ -20,7 +20,7 @@ suara() {
 }
 
 foto 1-menu
-ketuk 200 320          # Main
+ketuk 200 268          # Main
 sleep 3
 foto 2-jalan
 geser 150 570 260 570 350   # mendekat ke mobil
@@ -39,6 +39,26 @@ suara ngegas
 wait
 sleep 4
 foto 6-sesudah
+ketuk 1228 52          # jeda
+sleep 2
+foto 7-jeda
+ketuk 176 334          # Mode foto
+sleep 2
+ketuk 214 668          # Jepret
+sleep 1
+foto 8-mode-foto
+adb shell ls -la "/sdcard/Pictures/AE86 City" | tee foto/hasil-jepret.txt
+sleep 5
+ketuk 1104 668         # Tutup, kembali ke jeda
+sleep 2
+ketuk 295 268          # Balapan dan misi
+sleep 2
+foto 9-acara
+ketuk 295 219          # Putaran Pusat
+sleep 2
+foto 10-hitung-mundur
+sleep 4
+foto 11-balapan
 adb logcat -d | grep -iE "godot|SCRIPT|AudioTrack|libOpenSLES|FATAL" > foto/log.txt
 echo "== log"; grep -iE "error|fatal|warn" foto/log.txt | head -20
 adb shell pidof $APP || { echo "Game mati"; exit 1; }

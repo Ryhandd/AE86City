@@ -1,11 +1,14 @@
 extends VehicleBody
 
 signal pesan(teks)
+signal nabrak(kuat) # perubahan laju mendadak saat bersentuhan, dalam meter per detik
 
 const Mesin = preload("res://mesin 4a-ge.gd")
+const Sopir = preload("res://sopir.gd")
 const BekasBan = preload("res://bekas ban.gd")
 const SUARA_RENDAH = preload("res://suara/mesin_rendah.wav")
 const SUARA_TINGGI = preload("res://suara/mesin_tinggi.wav")
+const SUARA_DECIT = preload("res://suara/decit.wav")
 const SUARA_STARTER = preload("res://suara/starter.wav")
 
 # AE86 asli panjangnya 4,2 m dan modelnya 11,17 unit, jadi 1 meter = 2,66 unit
@@ -41,6 +44,12 @@ var cengkeram_belakang = CENGKERAM_BELAKANG
 var arah_lalu = 0.0
 var belok_jalan = 0.0
 var bekas_ban = null
+var sopir = null
+var asap = [] # dua gumpalan di ban belakang
+var suara_decit = null
+var decit = 0.0 # 0 sampai 1, seberapa keras ban menggeser
+var terkunci = false # hitungan mundur balapan: mobil ditahan di tempat
+var kecepatan_lalu = Vector3()
 
 # Setir di model baru sudah punya engsel dan kemiringan sendiri
 onready var setir_pivot = $"toyota ae86/setir"
@@ -107,6 +116,11 @@ func _ready():
 	_setup_suara()
 	bekas_ban = BekasBan.new()
 	add_child(bekas_ban)
+	_setup_asap()
+	sopir = Sopir.new()
+	sopir.ae86 = self
+	add_child(sopir)
+	$Camera.cull_mask &= ~2 # kepala sopir
 	
 	# Sambungkan sinyal dari Area untuk mendeteksi player mendekat
 	var area = get_node_or_null("Area")
@@ -189,11 +203,12 @@ func _setup_kamera_luar():
 	kamera_luar = Camera.new()
 	kamera_luar.set_as_toplevel(true)
 	kamera_luar.fov = 65.0
-	kamera_luar.far = 300.0
+	kamera_luar.near = 0.3
+	kamera_luar.far = 1900.0
 	add_child(kamera_luar)
 
 func _setup_suara():
-	for data in [SUARA_RENDAH, SUARA_TINGGI]:
+	for data in [SUARA_RENDAH, SUARA_TINGGI, SUARA_DECIT]:
 		data.loop_mode = AudioStreamSample.LOOP_FORWARD
 		data.loop_begin = 0
 		data.loop_end = data.data.size() / 2 # 16-bit mono
@@ -206,7 +221,52 @@ func _setup_suara():
 	suara_starter = AudioStreamPlayer.new()
 	suara_starter.stream = SUARA_STARTER
 	add_child(suara_starter)
+	suara_decit = AudioStreamPlayer.new()
+	suara_decit.stream = SUARA_DECIT
+	add_child(suara_decit)
 	mesin.connect("distarter", suara_starter, "play")
+
+# Asap ban: gumpalan bulat yang membesar lalu memudar. CPUParticles karena GLES2 tidak punya yang GPU.
+func _setup_asap():
+	var bahan = SpatialMaterial.new()
+	bahan.flags_unshaded = true
+	bahan.flags_transparent = true
+	bahan.vertex_color_use_as_albedo = true
+	bahan.params_billboard_mode = SpatialMaterial.BILLBOARD_PARTICLES
+	bahan.albedo_texture = preload("res://ikon/asap.png")
+	bahan.flags_do_not_receive_shadows = true
+	var bidang = QuadMesh.new()
+	bidang.size = Vector2(1, 1)
+	bidang.material = bahan
+	var besar = Curve.new()
+	besar.add_point(Vector2(0, 0.42))
+	besar.add_point(Vector2(1, 1))
+	var pudar = Gradient.new()
+	pudar.offsets = PoolRealArray([0.0, 0.05, 1.0])
+	pudar.colors = PoolColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)])
+	for roda in [$VehicleWheel3, $VehicleWheel4]:
+		var a = CPUParticles.new()
+		a.mesh = bidang
+		a.amount = 20 if OS.has_feature("mobile") else 38
+		a.lifetime = 1.2
+		a.local_coords = false
+		a.emitting = false
+		a.direction = Vector3.UP
+		a.spread = 40.0
+		a.gravity = Vector3(0, 1.2, 0)
+		a.initial_velocity = 2.2
+		a.initial_velocity_random = 0.5
+		a.damping = 1.5
+		a.angle = 180.0
+		a.angle_random = 1.0
+		a.scale_amount = 5.2
+		a.scale_amount_random = 0.35
+		a.scale_amount_curve = besar
+		a.color_ramp = pudar
+		a.translation = roda.translation + Vector3.DOWN * 0.5
+		add_child(a)
+		asap.append(a)
+
 
 func _input(event):
 	# Satu tekanan tombol = satu permintaan. Dijalankan di _physics_process, satu tempat untuk
@@ -299,6 +359,9 @@ func _menyetir(delta):
 	var laju = laju_maju()
 	var injak_gas = Input.get_action_strength("move_forward")
 	var injak_rem = Input.get_action_strength("move_backward")
+	if terkunci:
+		injak_gas = 0.0
+		injak_rem = 0.0
 	if mesin.otomatis != Pengaturan.otomatis:
 		mesin.otomatis = Pengaturan.otomatis
 		mesin.kopling = 0.0
@@ -333,7 +396,9 @@ func _menyetir(delta):
 	# Tahan mobil di tempat kalau semua pedal dilepas dan tidak ada gigi yang menarik
 	if injak_gas == 0.0 and abs(laju) < 0.3 and (mesin.gigi == 0 or mesin.kopling > 0.5):
 		injak_rem = max(injak_rem, 0.3)
-	var tangan = Input.is_action_pressed("rem_tangan")
+	var tangan = Input.is_action_pressed("rem_tangan") or terkunci
+	if terkunci:
+		injak_rem = 1.0
 	_jalankan_roda(delta, gaya, injak_rem, tangan, laju)
 	_gores_aspal(injak_rem > 0.8, tangan)
 
@@ -406,6 +471,7 @@ func _atur_drift(delta, arah, injak_gas):
 # Ban yang menggeser meninggalkan jejak di aspal
 func _gores_aspal(direm_penuh, tangan):
 	var i = 0
+	var paling = 0.0
 	for roda in [$VehicleWheel, $VehicleWheel2, $VehicleWheel3, $VehicleWheel4]:
 		var belakang = i >= 2
 		var letak = roda.global_transform.origin
@@ -426,13 +492,22 @@ func _gores_aspal(direm_penuh, tangan):
 			bekas_ban.gores(i, letak + Vector3.DOWN * (roda.wheel_radius - 0.22), v if laju_ban > 0.5 else global_transform.basis.z, kuat)
 		else:
 			bekas_ban.putus(i)
+		paling = max(paling, kuat)
+		if belakang:
+			asap[i - 2].emitting = kuat > 0.3
 		i += 1
+	decit = move_toward(decit, paling, 0.12)
 
 # Benturan = menyentuh tembok atau mobil lain, atau lajunya berubah mendadak
 func _catat_benturan(delta, laju):
 	sisa_benturan = max(0.0, sisa_benturan - delta)
-	if abs(laju - laju_lalu) > 0.8 or not get_colliding_bodies().empty():
+	var nempel = not get_colliding_bodies().empty()
+	if abs(laju - laju_lalu) > 0.8 or nempel:
 		sisa_benturan = 0.5
+	var ubah = (linear_velocity - kecepatan_lalu).length() / SKALA
+	kecepatan_lalu = linear_velocity
+	if nempel and ubah > 0.8 and ubah < 60.0:
+		emit_signal("nabrak", ubah)
 	laju_lalu = laju
 
 # Kopling yang harus diinjak sendiri
@@ -541,6 +616,11 @@ func _atur_suara():
 	suara_tinggi.pitch_scale = max(0.1, mesin.rpm / 4800.0)
 	suara_rendah.volume_db = linear2db(max(0.001, keras * (1.0 - tinggi)))
 	suara_tinggi.volume_db = linear2db(max(0.001, keras * tinggi))
+	var berdecit = decit > 0.05
+	if suara_decit.playing != berdecit:
+		suara_decit.playing = berdecit
+	suara_decit.volume_db = linear2db(max(0.001, decit * 0.4))
+	suara_decit.pitch_scale = 0.88 + 0.2 * clamp(linear_velocity.length() / SKALA / 20.0, 0.0, 1.0)
 
 var cam_yaw = 0.0
 var cam_pitch = 0.0
@@ -619,6 +699,10 @@ func keluar_mobil():
 	suara_starter.stop()
 	
 	drift = 0.0
+	decit = 0.0
+	suara_decit.stop()
+	for a in asap:
+		a.emitting = false
 	for i in range(4):
 		bekas_ban.putus(i)
 	

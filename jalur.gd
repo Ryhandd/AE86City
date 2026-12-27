@@ -1,16 +1,31 @@
 extends Reference
 
-# Peta jalan untuk mobil NPC: 24 lajur dan sambungannya di 5 persimpangan. Lalu lintasnya di kiri.
-# Semua titik memakai Vector2(x, z) dunia. "Kiri" dan "kanan" dilihat dari arah jalan mobil.
+# Peta jalan kota besar: 5 x 5 garis jalan dari 4 kota yang disambung.
+# Garis 0 dan 4 adalah jalan tepi (satu lajur per arah), garis 1 sampai 3 jalan besar (dua lajur per arah).
+# Titik temunya: 9 perempatan berlampu merah, 12 pertigaan di tepi, dan 4 tikungan di pojok.
+# Lalu lintasnya di kiri. Semua titik memakai Vector2(x, z) dunia.
 
-const TENGAH = Vector2(0.21, -1.37)
+const GX = [-431.275, 0.21, 431.695, 863.18, 1294.665] # barat ke timur
+const GZ = [-1295.825, -864.34, -432.855, -1.37, 430.115] # utara ke selatan
+const DALAM = 10.8 # jarak lajur dari garis tengah jalan
+const LUAR = 23.7
+const TEPI_DALAM = 23.8 # jalan tepi: jarak lajur dari ujung kota
+const TEPI_LUAR = 10.8
+const UJUNG = 51.8 # lajur berhenti sejauh ini dari tengah perempatan
+const UJUNG_T = 45.0
 const JARAK_TITIK = 6.0
-const BATAS_LENGAN = 30.0 # satuan per detik, sekitar 40 km/jam
-const BATAS_LINGKAR = 36.0 # sekitar 49 km/jam
+const BATAS_BESAR = 30.0 # satuan per detik, sekitar 40 km/jam
+const BATAS_TEPI = 36.0 # sekitar 49 km/jam
 const PARKIR_PINGGIR = 7.8 # dari tengah lajur ke tempat parkir di sebelah kirinya
 const PARKIR_LUAR = 5.9 # lajur terluar mepet pagar kota
 const JARAK_PARKIR = 30.0
 const LEBAR_KONFLIK = 5.8
+# Pertigaan di tepi, berurutan berlawanan jarum jam mulai dari timur sebelah selatan
+const TEPI = [
+	Vector2(4, 3), Vector2(4, 2), Vector2(4, 1), Vector2(3, 0), Vector2(2, 0), Vector2(1, 0),
+	Vector2(0, 1), Vector2(0, 2), Vector2(0, 3), Vector2(1, 4), Vector2(2, 4), Vector2(3, 4)
+]
+const ARAH = [Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1), Vector2(1, 0)] # selatan, barat, utara, timur
 
 class Lajur:
 	var nama = ""
@@ -18,6 +33,7 @@ class Lajur:
 	var jarak = []
 	var panjang = 0.0
 	var batas = 30.0
+	var kotak = Rect2()
 	var tetangga = null # lajur searah di sebelahnya
 	var geser_tetangga = 0.0 # letaknya, plus = di kanan
 	var kiri_maks = 0.0 # sejauh apa mobil boleh bergeser saat menghindar
@@ -56,8 +72,9 @@ class Sambungan:
 	var ke = null
 	var titik = []
 	var belok = 0 # -1 kiri, 0 lurus, 1 kanan
-	var lampu = -1 # nomor arah datang di perempatan tengah, -1 = tanpa lampu merah
-	var utama = false # lurus di jalan lingkar didahulukan
+	var simpang = -1 # nomor perempatan, -1 = pertigaan tanpa lampu merah
+	var lampu = -1 # nomor arah datang: 0 dari selatan, 1 dari barat, 2 dari utara, 3 dari timur
+	var utama = false # lurus di jalan tepi didahulukan
 	var konflik = []
 	var pemakai = []
 
@@ -66,10 +83,9 @@ var sambungan = []
 
 
 func _init():
-	_buat_lengan()
-	_buat_lingkar()
+	_buat_jalan_besar()
+	_buat_jalan_tepi()
 	_sambungkan()
-	_cari_konflik()
 
 
 # Lajur dan sambungan saling menunjuk; diputus supaya memorinya kembali saat game diulang
@@ -83,70 +99,130 @@ func bersihkan():
 		k.pemakai.clear()
 
 
+# ---------------------------------------------------------------- simpul (dipakai juga oleh balapan dan peta)
+
+static func letak(simpul):
+	return Vector2(GX[int(simpul.x)], GZ[int(simpul.y)])
+
+
+static func di_tepi(simpul):
+	return simpul.x == 0 or simpul.x == 4 or simpul.y == 0 or simpul.y == 4
+
+
+# Tengah aspal di simpul. Jalan tepi tidak persis di ujung kota.
+static func tengah_jalan(simpul):
+	var p = letak(simpul)
+	var masuk = (TEPI_DALAM + TEPI_LUAR) / 2.0
+	if simpul.x == 0 or simpul.x == 4:
+		p.x += masuk if simpul.x == 0 else -masuk
+	if simpul.y == 0 or simpul.y == 4:
+		p.y += masuk if simpul.y == 0 else -masuk
+	return p
+
+
+static func simpul_terdekat(p):
+	var hasil = Vector2()
+	for i in range(5):
+		if abs(p.x - GX[i]) < abs(p.x - GX[int(hasil.x)]):
+			hasil.x = i
+		if abs(p.y - GZ[i]) < abs(p.y - GZ[int(hasil.y)]):
+			hasil.y = i
+	return hasil
+
+
+# ---------------------------------------------------------------- lajur
+
 func _buat(nama, sudut, jari, batas):
 	var l = Lajur.new()
 	l.nama = nama
 	l.titik = _haluskan(sudut, jari, JARAK_TITIK)
 	l.batas = batas
 	var s = 0.0
+	l.kotak = Rect2(l.titik[0], Vector2())
 	for i in range(l.titik.size()):
 		if i > 0:
 			s += l.titik[i].distance_to(l.titik[i - 1])
 		l.jarak.append(s)
+		l.kotak = l.kotak.expand(l.titik[i])
+	l.kotak = l.kotak.grow(20.0)
 	l.panjang = s
 	lajur[nama] = l
 	return l
 
 
-# Empat jalan ke tengah kota: tiap arah dua lajur. "luar" = dekat trotoar, "dalam" = dekat taman tengah.
-func _buat_lengan():
-	var data = {
-		"S masuk": [Vector2(-10.59, 386), Vector2(-10.59, 50.4), -12.9, 0],
-		"S keluar": [Vector2(11.01, 50.4), Vector2(11.01, 386), 12.9, 0],
-		"U masuk": [Vector2(11.01, -388), Vector2(11.01, -53.2), 12.9, 0],
-		"U keluar": [Vector2(-10.59, -53.2), Vector2(-10.59, -388), -12.9, 0],
-		"B masuk": [Vector2(-386, -12.17), Vector2(-51.6, -12.17), -12.9, 1],
-		"B keluar": [Vector2(-51.6, 9.43), Vector2(-386, 9.43), 12.9, 1],
-		"T masuk": [Vector2(386, 9.43), Vector2(52.0, 9.43), 12.9, 1],
-		"T keluar": [Vector2(52.0, -12.17), Vector2(386, -12.17), -12.9, 1],
-	}
-	for nama in data:
-		var d = data[nama]
-		var geser = Vector2(0, d[2]) if d[3] == 1 else Vector2(d[2], 0)
-		var dalam = _buat(nama + " dalam", [d[0], d[1]], 0.0, BATAS_LENGAN)
-		var luar = _buat(nama + " luar", [d[0] + geser, d[1] + geser], 0.0, BATAS_LENGAN)
-		dalam.tetangga = luar
-		dalam.geser_tetangga = -12.9
-		dalam.kiri_maks = 20.0
-		dalam.kanan_maks = 3.0
-		luar.tetangga = dalam
-		luar.geser_tetangga = 12.9
-		luar.kiri_maks = PARKIR_PINGGIR
-		luar.kanan_maks = 15.0
-		_beri_parkir(luar, PARKIR_PINGGIR, 45.0, luar.panjang - 80.0)
+func _nama(dari, ke, jenis):
+	return "%d,%d > %d,%d %s" % [dari.x, dari.y, ke.x, ke.y, jenis]
 
 
-# Jalan yang mengelilingi kota, satu lajur per arah
-func _buat_lingkar():
-	var data = {
-		"dalam UT": [Vector2(407.9, -47), Vector2(407.9, -409.1), Vector2(48, -409.1)],
-		"dalam UB": [Vector2(-48, -409.1), Vector2(-407.5, -409.1), Vector2(-407.5, -47)],
-		"dalam SB": [Vector2(-407.5, 44), Vector2(-407.5, 406.3), Vector2(-48, 406.3)],
-		"dalam ST": [Vector2(48, 406.3), Vector2(407.9, 406.3), Vector2(407.9, 44)],
-		"luar UT": [Vector2(48, -422.1), Vector2(420.9, -422.1), Vector2(420.9, -47)],
-		"luar ST": [Vector2(420.9, 44), Vector2(420.9, 419.3), Vector2(48, 419.3)],
-		"luar SB": [Vector2(-48, 419.3), Vector2(-420.5, 419.3), Vector2(-420.5, 44)],
-		"luar UB": [Vector2(-420.5, -47), Vector2(-420.5, -422.1), Vector2(-48, -422.1)],
-	}
-	for nama in data:
-		var luar = nama.begins_with("luar")
-		var l = _buat(nama, data[nama], 31.0 if luar else 20.0, BATAS_LINGKAR)
-		l.kiri_maks = PARKIR_LUAR if luar else PARKIR_PINGGIR
-		l.kanan_maks = 20.0 if luar else 18.0
-		l.lawan_di_kanan = true
-		var sisi = data[nama][0].distance_to(data[nama][1])
-		_beri_parkir(l, l.kiri_maks, 60.0, sisi - 70.0)
-		_beri_parkir(l, l.kiri_maks, sisi + 40.0, l.panjang - 80.0)
+func _buat_jalan_besar():
+	for i in range(1, 4):
+		for j in range(4):
+			for balik in [false, true]:
+				_dua_lajur(Vector2(i, j + int(balik)), Vector2(i, j + int(not balik)))
+				_dua_lajur(Vector2(j + int(balik), i), Vector2(j + int(not balik), i))
+
+
+# "luar" = dekat trotoar, "dalam" = dekat tengah jalan
+func _dua_lajur(dari, ke):
+	var a = letak(dari)
+	var b = letak(ke)
+	var u = (b - a).normalized()
+	a += u * (UJUNG_T if di_tepi(dari) else UJUNG)
+	b -= u * (UJUNG_T if di_tepi(ke) else UJUNG)
+	var kiri = Vector2(u.y, -u.x)
+	var dalam = _buat(_nama(dari, ke, "dalam"), [a + kiri * DALAM, b + kiri * DALAM], 0.0, BATAS_BESAR)
+	var luar = _buat(_nama(dari, ke, "luar"), [a + kiri * LUAR, b + kiri * LUAR], 0.0, BATAS_BESAR)
+	dalam.tetangga = luar
+	dalam.geser_tetangga = DALAM - LUAR
+	dalam.kiri_maks = 20.0
+	dalam.kanan_maks = 3.0
+	luar.tetangga = dalam
+	luar.geser_tetangga = LUAR - DALAM
+	luar.kiri_maks = PARKIR_PINGGIR
+	luar.kanan_maks = 15.0
+	_beri_parkir(luar, PARKIR_PINGGIR, 45.0, luar.panjang - 80.0)
+
+
+# Titik di jalan tepi sejajar pertigaan t, sejauh "masuk" dari ujung kota
+func _di_tepi(t, masuk):
+	var p = letak(t)
+	if t.x == 0 or t.x == 4:
+		p.x += masuk if t.x == 0 else -masuk
+	else:
+		p.y += masuk if t.y == 0 else -masuk
+	return p
+
+
+# Arah berlawanan jarum jam di sisi tempat pertigaan t
+func _arah_tepi(t):
+	if t.x == 4:
+		return Vector2(0, -1)
+	if t.y == 0:
+		return Vector2(-1, 0)
+	return Vector2(0, 1) if t.x == 0 else Vector2(1, 0)
+
+
+func _buat_jalan_tepi():
+	for n in range(12):
+		var a = TEPI[n]
+		var b = TEPI[(n + 1) % 12]
+		for luar in [false, true]:
+			var masuk = TEPI_LUAR if luar else TEPI_DALAM
+			var sudut = [_di_tepi(a, masuk) + _arah_tepi(a) * UJUNG_T, _di_tepi(b, masuk) - _arah_tepi(b) * UJUNG_T]
+			if _arah_tepi(a) != _arah_tepi(b):
+				var p = sudut[0]
+				var q = sudut[1]
+				sudut.insert(1, Vector2(p.x, q.y) if _arah_tepi(a).x == 0 else Vector2(q.x, p.y))
+			if luar: # lajur luar berlawanan arah
+				sudut.invert()
+			var l = _buat(_nama(b, a, "tepi") if luar else _nama(a, b, "tepi"), sudut, 31.0 if luar else 20.0, BATAS_TEPI)
+			l.kiri_maks = PARKIR_LUAR if luar else PARKIR_PINGGIR
+			l.kanan_maks = 20.0 if luar else 18.0
+			l.lawan_di_kanan = true
+			var sisi = sudut[0].distance_to(sudut[1])
+			_beri_parkir(l, l.kiri_maks, 60.0, sisi - 70.0)
+			if sudut.size() > 2:
+				_beri_parkir(l, l.kiri_maks, sisi + 40.0, l.panjang - 80.0)
 
 
 func _beri_parkir(l, geser, dari, sampai):
@@ -157,30 +233,48 @@ func _beri_parkir(l, geser, dari, sampai):
 		s += JARAK_PARKIR
 
 
+# ---------------------------------------------------------------- persimpangan
+
 func _sambungkan():
-	# Tengah kota. Nomor lampu: 0 dari selatan, 1 dari barat, 2 dari utara, 3 dari timur
-	var arah = ["S", "B", "U", "T"]
-	for i in range(4):
-		var dari = arah[i] + " masuk "
-		_sambung(dari + "luar", arah[(i + 1) % 4] + " keluar luar", 22.0, i)
-		_sambung(dari + "luar", arah[(i + 2) % 4] + " keluar luar", 0.0, i)
-		_sambung(dari + "dalam", arah[(i + 2) % 4] + " keluar dalam", 0.0, i)
-		_sambung(dari + "dalam", arah[(i + 3) % 4] + " keluar dalam", 38.0, i)
-	# Pertigaan: [jalan ke tengah, lingkar dalam datang, dalam lanjut, luar datang, luar lanjut]
-	for p in [["T", "ST", "UT", "UT", "ST"], ["U", "UT", "UB", "UB", "UT"], ["B", "UB", "SB", "SB", "UB"], ["S", "SB", "ST", "ST", "SB"]]:
-		_sambung("dalam " + p[1], "dalam " + p[2], 0.0).utama = true
-		_sambung("luar " + p[3], "luar " + p[4], 0.0).utama = true
-		_sambung("dalam " + p[1], p[0] + " masuk luar", 20.0)
-		_sambung("luar " + p[3], p[0] + " masuk dalam", 28.0)
-		_sambung(p[0] + " keluar luar", "dalam " + p[2], 20.0)
-		_sambung(p[0] + " keluar dalam", "luar " + p[4], 28.0)
+	var pola = []
+	for j in range(1, 4):
+		for i in range(1, 4):
+			var di_sini = Vector2(i, j)
+			var kelompok = []
+			for n in range(4):
+				var masuk = [di_sini + ARAH[n], di_sini]
+				var kiri = [di_sini, di_sini + ARAH[(n + 1) % 4]]
+				var lurus = [di_sini, di_sini + ARAH[(n + 2) % 4]]
+				var kanan = [di_sini, di_sini + ARAH[(n + 3) % 4]]
+				for d in [["luar", kiri, "luar", 22.0], ["luar", lurus, "luar", 0.0], ["dalam", lurus, "dalam", 0.0], ["dalam", kanan, "dalam", 38.0]]:
+					var k = _sambung(_nama(masuk[0], masuk[1], d[0]), _nama(d[1][0], d[1][1], d[2]), d[3])
+					k.lampu = n
+					k.simpang = (j - 1) * 3 + i - 1
+					kelompok.append(k)
+			pola = _pasang_konflik(kelompok, pola)
+	pola = []
+	for n in range(12):
+		var t = TEPI[n]
+		var sebelum = TEPI[(n + 11) % 12]
+		var sesudah = TEPI[(n + 1) % 12]
+		var masuk_kota = t + Vector2(sign(2 - t.x), 0) if t.x == 0 or t.x == 4 else t + Vector2(0, sign(2 - t.y))
+		var kelompok = [
+			_sambung(_nama(sebelum, t, "tepi"), _nama(t, sesudah, "tepi"), 0.0),
+			_sambung(_nama(sesudah, t, "tepi"), _nama(t, sebelum, "tepi"), 0.0),
+			_sambung(_nama(sebelum, t, "tepi"), _nama(t, masuk_kota, "luar"), 20.0),
+			_sambung(_nama(sesudah, t, "tepi"), _nama(t, masuk_kota, "dalam"), 28.0),
+			_sambung(_nama(masuk_kota, t, "luar"), _nama(t, sesudah, "tepi"), 20.0),
+			_sambung(_nama(masuk_kota, t, "dalam"), _nama(t, sebelum, "tepi"), 28.0),
+		]
+		kelompok[0].utama = true
+		kelompok[1].utama = true
+		pola = _pasang_konflik(kelompok, pola)
 
 
-func _sambung(dari, ke, jari, lampu = -1):
+func _sambung(dari, ke, jari):
 	var k = Sambungan.new()
 	k.dari = lajur[dari]
 	k.ke = lajur[ke]
-	k.lampu = lampu
 	var a = k.dari.titik[-1]
 	var b = k.ke.titik[0]
 	if jari == 0.0:
@@ -219,15 +313,18 @@ func _haluskan(sudut, jari, langkah):
 	return hasil
 
 
-# Dua sambungan bentrok kalau jalurnya saling memotong atau berakhir di lajur yang sama
-func _cari_konflik():
-	for i in range(sambungan.size()):
-		for j in range(i + 1, sambungan.size()):
-			var a = sambungan[i]
-			var b = sambungan[j]
-			if a.dari != b.dari and a.titik[0].distance_to(b.titik[0]) < 150.0 and _bentrok(a.titik, b.titik):
-				a.konflik.append(b)
-				b.konflik.append(a)
+# Dua sambungan bentrok kalau jalurnya saling memotong atau berakhir di lajur yang sama.
+# Semua perempatan bentuknya sama (begitu juga pertigaan), jadi cukup dihitung sekali lalu dipakai ulang.
+func _pasang_konflik(kelompok, pola):
+	if pola.empty():
+		for i in range(kelompok.size()):
+			for j in range(i + 1, kelompok.size()):
+				if kelompok[i].dari != kelompok[j].dari and _bentrok(kelompok[i].titik, kelompok[j].titik):
+					pola.append([i, j])
+	for p in pola:
+		kelompok[p[0]].konflik.append(kelompok[p[1]])
+		kelompok[p[1]].konflik.append(kelompok[p[0]])
+	return pola
 
 
 func _bentrok(p, q):

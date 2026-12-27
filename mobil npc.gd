@@ -602,11 +602,15 @@ func _pulih():
 	var terbaik = 13.0
 	var pilih = null
 	for l in lalin.jalur.lajur.values():
+		if not l.kotak.has_point(tengah):
+			continue
 		var letak = l.cari(_as())
 		if letak[0] > 1.0 and letak[0] < l.panjang - 20.0 and abs(letak[1]) < terbaik and l.arah_di(letak[0]).dot(arah) > 0.35:
 			terbaik = abs(letak[1])
 			pilih = l
 	for k in lalin.jalur.sambungan:
+		if k.titik[0].distance_to(tengah) > 130.0:
+			continue
 		for i in range(k.titik.size() - 2):
 			var d = k.titik[i].distance_to(_as())
 			if d < min(terbaik, 7.0) and (k.titik[i + 1] - k.titik[i]).normalized().dot(arah) > 0.6:

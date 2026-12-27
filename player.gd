@@ -21,7 +21,7 @@ func _ready() -> void:
 	add_to_group("player")
 	kamera_luar.fov = 65.0
 	kamera_luar.near = 0.2
-	kamera_luar.far = 300.0
+	kamera_luar.far = 1900.0
 	kamera_luar.set_as_toplevel(true)
 	add_child(kamera_luar)
 

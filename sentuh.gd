@@ -81,6 +81,7 @@ func _susun():
 				if not mobil.mesin.hidup:
 					tombol["starter"] = [Vector2(kiri + 262, bawah - 268), 60, "START"]
 	else:
+		tombol["kamera"] = [Vector2(kanan - 140, atas + 52), 36, "KAM"]
 		tombol["lompat"] = [Vector2(kanan - 100, bawah - 110), 66, "LOMPAT"]
 		tombol["lari"] = [Vector2(kanan - 250, bawah - 90), 58, "LARI"]
 		if mobil.player_near:

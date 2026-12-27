@@ -3,11 +3,13 @@ extends CanvasLayer
 # Menu awal, jeda, pengaturan, dan daftar kontrol. Tetap jalan saat game dijeda.
 
 const KONTROL = """JALAN KAKI
-W A S D  jalan     Shift  lari     Spasi  lompat     E  masuk mobil
+W A S D  jalan     Shift  lari     Spasi  lompat
+E  masuk mobil     C  ganti kamera
 
 MOBIL
 W  gas     S  rem     A D  setir     Spasi  rem tangan
 E  turun     C  ganti kamera     T  balikkan mobil
+Drift: sambil kencang, belok lalu ketuk Spasi, tahan gas.
 
 GIGI MANUAL
 ]  naik gigi     [  turun gigi     (urutannya R N 1 2 3 4 5)
@@ -24,6 +26,7 @@ Tombol MASUK muncul kalau dekat mobil.
 MOBIL
 Panah kiri kanan untuk setir, GAS dan REM di kanan.
 TURUN, BALIK (balikkan mobil), dan KAM (kamera) ada di atas.
+Drift: sambil kencang, belok lalu ketuk REM TANGAN, tahan GAS.
 
 GIGI MANUAL
 Panah atas naik gigi, panah bawah turun gigi (R N 1 2 3 4 5).
@@ -116,7 +119,7 @@ func mulai():
 	if not sudah_mulai:
 		sudah_mulai = true
 		player.visible = true
-		player.get_node("head/Camera").current = true
+		player.pakai_kamera()
 	_tampil(false)
 	get_tree().paused = false
 

@@ -1,0 +1,27 @@
+[gd_scene load_steps=5 format=2]
+
+[ext_resource path="res://mobil npc.gd" type="Script" id=1]
+
+[sub_resource type="PhysicsMaterial" id=1]
+friction = 0.7
+
+[sub_resource type="BoxShape" id=2]
+extents = Vector3( 2.45, 1.2, 5.7 )
+
+[sub_resource type="BoxShape" id=3]
+extents = Vector3( 1.95, 0.75, 2.9 )
+
+[node name="mobil npc" type="RigidBody"]
+mode = 3
+mass = 1100.0
+physics_material_override = SubResource( 1 )
+gravity_scale = 2.66
+script = ExtResource( 1 )
+
+[node name="bodi" type="CollisionShape" parent="."]
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0 )
+shape = SubResource( 2 )
+
+[node name="kabin" type="CollisionShape" parent="."]
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, -0.9 )
+shape = SubResource( 3 )

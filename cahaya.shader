@@ -9,6 +9,9 @@ uniform vec4 albedo : hint_color = vec4(1.0);
 uniform vec4 emisi : hint_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float kuat_emisi = 0.0;
 uniform float pakai_warna = 1.0;
+// Khusus mobil NPC: x = lampu rem, y = sein kiri, z = sein kanan, w = lampu depan.
+// Bagian lampunya dikenali dari alpha warna titik (lihat "impor mobil npc.gd").
+uniform vec4 lampu = vec4(0.0);
 
 varying vec3 hasil;
 
@@ -31,7 +34,9 @@ void vertex() {
 	vec3 ke_kamera = CAMERA_MATRIX[3].xyz - (WORLD_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float y = clamp(dot(arah, ke_kamera) < 0.0 ? -arah.y : arah.y, -1.0, 1.0);
 	vec3 warna = albedo.rgb * mix(vec3(1.0), COLOR.rgb, pakai_warna);
-	hasil = warna * langit(y) + PANTUL + emisi.rgb * kuat_emisi;
+	float k = COLOR.a;
+	float nyala = k > 0.9 ? 0.0 : (k > 0.7 ? lampu.x : (k > 0.5 ? lampu.y : (k > 0.3 ? lampu.z : lampu.w)));
+	hasil = warna * (langit(y) + nyala) + PANTUL + emisi.rgb * kuat_emisi;
 }
 
 void fragment() {

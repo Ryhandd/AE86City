@@ -3,6 +3,7 @@ extends VehicleBody
 signal pesan(teks)
 
 const Mesin = preload("res://mesin 4a-ge.gd")
+const BekasBan = preload("res://bekas ban.gd")
 const SUARA_RENDAH = preload("res://suara/mesin_rendah.wav")
 const SUARA_TINGGI = preload("res://suara/mesin_tinggi.wav")
 const SUARA_STARTER = preload("res://suara/starter.wav")
@@ -11,7 +12,12 @@ const SUARA_STARTER = preload("res://suara/starter.wav")
 const SKALA = 2.66
 const MASSA = 1000.0 # kg, mobil dan sopir
 const REM_MAKS = 9000.0 # N, keempat roda
-const REM_TANGAN = 6000.0 # N, roda belakang
+const REM_TANGAN = 6000.0 # N, roda belakang, saat pelan
+const REM_TANGAN_DRIFT = 2300.0 # N, saat kencang: cukup untuk melepas ekor tanpa mematikan laju
+const CENGKERAM_DEPAN = 1.2
+const CENGKERAM_BELAKANG = 1.1
+const SELIP_DRIFT = 0.42 # rad; sudut nyatanya jadi sekitar 35-45 derajat
+const DORONG_DRIFT = 2.8 # m/s2, dorongan ke arah luncur selama gas ditahan
 const HAMBATAN_UDARA = 0.43 # N per (m/s)^2
 const HAMBATAN_BAN = 150.0 # N
 const JARAK_SUMBU = 2.32 # m
@@ -30,6 +36,11 @@ var posisi_awal = Transform()
 var lama_diam = 0.0
 var sisa_benturan = 0.0
 var laju_lalu = 0.0
+var drift = 0.0 # 0 = menyetir biasa, 1 = sedang drift
+var cengkeram_belakang = CENGKERAM_BELAKANG
+var arah_lalu = 0.0
+var belok_jalan = 0.0
+var bekas_ban = null
 
 # Setir di model baru sudah punya engsel dan kemiringan sendiri
 onready var setir_pivot = $"toyota ae86/setir"
@@ -86,7 +97,7 @@ func _ready():
 		wheel.wheel_rest_length = 0.19
 		wheel.damping_compression = 3.5
 		wheel.damping_relaxation = 5.0
-		wheel.wheel_friction_slip = 1.2 if wheel.use_as_steering else 1.1
+		wheel.wheel_friction_slip = CENGKERAM_DEPAN if wheel.use_as_steering else CENGKERAM_BELAKANG
 		wheel.wheel_roll_influence = 0.05
 	
 	# Setup efek outline & UI prompt
@@ -94,6 +105,8 @@ func _ready():
 	_setup_ui()
 	_setup_kamera_luar()
 	_setup_suara()
+	bekas_ban = BekasBan.new()
+	add_child(bekas_ban)
 	
 	# Sambungkan sinyal dari Area untuk mendeteksi player mendekat
 	var area = get_node_or_null("Area")
@@ -228,6 +241,11 @@ func putar_kamera(gerak):
 	cam_yaw -= gerak.x * 0.003 * Pengaturan.sensitivitas
 	cam_pitch -= gerak.y * 0.003 * Pengaturan.sensitivitas
 	
+	if kamera_luar.current:
+		# Kamera luar bebas mengelilingi mobil, termasuk dari depan. Hanya atas dan bawah yang dibatasi.
+		cam_yaw = wrapf(cam_yaw, -PI, PI)
+		cam_pitch = clamp(cam_pitch, -0.36, 0.21)
+		return
 	# Batasi sudut tengok kanan-kiri (90 derajat) dan atas-bawah (60 derajat)
 	cam_yaw = clamp(cam_yaw, -deg2rad(90), deg2rad(90))
 	cam_pitch = clamp(cam_pitch, -deg2rad(60), deg2rad(60))
@@ -315,7 +333,9 @@ func _menyetir(delta):
 	# Tahan mobil di tempat kalau semua pedal dilepas dan tidak ada gigi yang menarik
 	if injak_gas == 0.0 and abs(laju) < 0.3 and (mesin.gigi == 0 or mesin.kopling > 0.5):
 		injak_rem = max(injak_rem, 0.3)
-	_jalankan_roda(delta, gaya, injak_rem, Input.is_action_pressed("rem_tangan"), laju)
+	var tangan = Input.is_action_pressed("rem_tangan")
+	_jalankan_roda(delta, gaya, injak_rem, tangan, laju)
+	_gores_aspal(injak_rem > 0.8, tangan)
 
 	# Hambatan udara dan ban
 	var datar = Vector3(linear_velocity.x, 0.0, linear_velocity.z)
@@ -329,9 +349,84 @@ func _menyetir(delta):
 	if abs(laju) > 3.0:
 		var samping = abs(linear_velocity.dot(global_transform.basis.x)) / SKALA
 		batas = min(batas, atan(JARAK_SUMBU * 11.0 / (laju * laju)) + 0.02 + atan2(samping, abs(laju)))
-	steering = move_toward(steering, arah * batas, 2.5 * delta)
+	var tuju = arah * batas
+	_atur_drift(delta, arah, injak_gas)
+	if drift > 0.0:
+		# Roda depan ikut arah luncuran (banting setir balik) dengan sendirinya, pemain tinggal mengarahkan
+		var luncur = -_selip()
+		tuju = clamp(lerp(tuju, luncur * 0.85 + arah * 0.22, drift), -0.75, 0.75)
+	steering = move_toward(steering, tuju, 2.5 * delta)
 	if setir_pivot:
 		setir_pivot.transform.basis = setir_awal * Basis(Vector3.UP, steering * 4.0)
+
+# Sudut antara hadap mobil dan arah luncurnya. Plus = hidung lebih ke kiri.
+func _selip():
+	var maju = linear_velocity.dot(global_transform.basis.z)
+	if maju < 2.0:
+		return 0.0
+	return -atan2(linear_velocity.dot(global_transform.basis.x), maju)
+
+# Rem tangan melepas ban belakang sedikit demi sedikit, dan cengkeramannya juga kembali pelan-pelan.
+# Selama itu putaran mobil dijaga menuju sudut drift yang wajar supaya tidak melintir.
+func _atur_drift(delta, arah, injak_gas):
+	var v = linear_velocity.length() / SKALA
+	var selip = _selip()
+	var tangan = Input.is_action_pressed("rem_tangan")
+	var kencang = v > 5.0 and laju_maju() > 0.0
+	if tangan and kencang:
+		drift = move_toward(drift, 1.0, 3.5 * delta)
+	elif not kencang:
+		drift = move_toward(drift, 0.0, 2.5 * delta)
+	elif abs(selip) < 0.1 and arah * selip <= 0.01:
+		drift = move_toward(drift, 0.0, 2.0 * delta) # sudah lurus lagi
+	elif arah == 0.0:
+		drift = move_toward(drift, 0.0, 0.7 * delta)
+	elif injak_gas == 0.0:
+		drift = move_toward(drift, 0.0, 0.35 * delta)
+
+	var tujuan = CENGKERAM_BELAKANG
+	if drift > 0.0:
+		tujuan = lerp(CENGKERAM_BELAKANG, 0.6 if tangan else 0.72, drift)
+	cengkeram_belakang = move_toward(cengkeram_belakang, tujuan, (4.0 if tujuan < cengkeram_belakang else 1.0) * delta)
+	for roda in [$VehicleWheel3, $VehicleWheel4]:
+		roda.wheel_friction_slip = cengkeram_belakang
+
+	# Seberapa cepat arah luncurnya berbelok
+	var ke = atan2(linear_velocity.x, linear_velocity.z)
+	belok_jalan = lerp(belok_jalan, clamp(wrapf(ke - arah_lalu, -PI, PI) / delta, -2.0, 2.0) if v > 2.0 else 0.0, 0.15)
+	arah_lalu = ke
+	if drift > 0.0 and $VehicleWheel3.is_in_contact() and $VehicleWheel4.is_in_contact():
+		var ingin_selip = arah * SELIP_DRIFT * (1.0 if tangan or injak_gas > 0.0 else 0.4)
+		var ingin_putar = clamp(belok_jalan + (ingin_selip - selip) * 2.8, -1.9, 1.9)
+		var inersia = MASSA * 12.0
+		add_torque(Vector3.UP * clamp((ingin_putar - angular_velocity.y) * 4.0, -6.0, 6.0) * inersia * drift)
+		if v > 0.1:
+			add_central_force(linear_velocity.normalized() * MASSA * SKALA * DORONG_DRIFT * injak_gas * drift * clamp(abs(selip) / 0.4, 0.0, 1.0))
+
+# Ban yang menggeser meninggalkan jejak di aspal
+func _gores_aspal(direm_penuh, tangan):
+	var i = 0
+	for roda in [$VehicleWheel, $VehicleWheel2, $VehicleWheel3, $VehicleWheel4]:
+		var belakang = i >= 2
+		var letak = roda.global_transform.origin
+		var v = linear_velocity + angular_velocity.cross(letak - global_transform.origin)
+		v.y = 0.0
+		var laju_ban = v.length() / SKALA
+		var kuat = 0.0
+		if roda.is_in_contact() and laju_ban > 1.5:
+			var samping = abs(v.dot(global_transform.basis.x.rotated(Vector3.UP, steering if not belakang else 0.0))) / SKALA
+			kuat = clamp((samping - 0.9) / 2.5, 0.0, 1.0) * (1.0 if belakang else 0.5)
+			if belakang and tangan:
+				kuat = max(kuat, 0.85)
+			elif direm_penuh and laju_ban > 6.0:
+				kuat = max(kuat, 0.45)
+		elif belakang and roda.is_in_contact() and mesin.gas > 0.8 and roda.get_skidinfo() < 0.4:
+			kuat = 0.5
+		if kuat > 0.08:
+			bekas_ban.gores(i, letak + Vector3.DOWN * (roda.wheel_radius - 0.22), v if laju_ban > 0.5 else global_transform.basis.z, kuat)
+		else:
+			bekas_ban.putus(i)
+		i += 1
 
 # Benturan = menyentuh tembok atau mobil lain, atau lajunya berubah mendadak
 func _catat_benturan(delta, laju):
@@ -361,7 +456,7 @@ func _jalankan_roda(delta, gaya, injak_rem, tangan, laju):
 	var depan = injak_rem * REM_MAKS * 0.65
 	var belakang = injak_rem * REM_MAKS * 0.35
 	if tangan:
-		belakang = max(belakang, REM_TANGAN)
+		belakang = max(belakang, lerp(REM_TANGAN, REM_TANGAN_DRIFT, clamp((abs(laju) - 3.0) / 3.0, 0.0, 1.0)))
 	var mengerem = depan + belakang > 0.0
 	if mengerem:
 		# Roda yang direm tidak memakai engine_force, jadi engine brake dijumlahkan ke remnya
@@ -400,28 +495,40 @@ func _ke_posisi(tujuan):
 	global_transform = tujuan
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
+	drift = 0.0
+	cengkeram_belakang = CENGKERAM_BELAKANG
 
 func _pakai_kamera(luar):
+	cam_yaw = 0.0
+	cam_pitch = 0.0
+	$Camera.rotation = Vector3(0, PI, 0)
 	if luar:
+		hadap_kamera = _hadap()
 		kamera_luar.global_transform = _tujuan_kamera_luar()
 	kamera_luar.current = luar
 	$Camera.current = not luar
 
-func _tujuan_kamera_luar():
-	var pusat = global_transform.origin + Vector3.UP * 3.0
+func _hadap():
 	var depan = global_transform.basis.z
-	var belakang = Vector3(-depan.x, 0.0, -depan.z).normalized().rotated(Vector3.UP, cam_yaw)
-	var tinggi = clamp(4.0 - cam_pitch * 8.0, 0.5, 14.0)
-	var tujuan = pusat + belakang * 15.0 + Vector3.UP * tinggi
+	return atan2(depan.x, depan.z)
+
+# Kamera mengelilingi mobil pada jarak tetap. cam_yaw 0 = dari belakang, PI = dari depan.
+func _tujuan_kamera_luar():
+	var pusat = global_transform.origin + Vector3.UP * 2.2
+	var naik = clamp(0.24 - cam_pitch, 0.03, 0.6)
+	var arah = Vector3(0, sin(naik), -cos(naik)).rotated(Vector3.UP, hadap_kamera + cam_yaw)
+	var tujuan = pusat + arah * 15.5
 	# Jangan sampai kamera masuk ke dalam gedung
 	var kena = get_world().direct_space_state.intersect_ray(pusat, tujuan, [self])
 	if kena:
-		tujuan = kena.position + (pusat - tujuan).normalized() * 0.6
-	return Transform(Basis(), tujuan).looking_at(pusat, Vector3.UP)
+		tujuan = kena.position - arah * 0.6
+	return Transform(Basis(), tujuan).looking_at(pusat + Vector3.UP * 0.8, Vector3.UP)
 
 func _ikuti_kamera_luar(delta):
 	if kamera_luar.current:
-		kamera_luar.global_transform = kamera_luar.global_transform.interpolate_with(_tujuan_kamera_luar(), min(1.0, delta * 8.0))
+		# Yang dihaluskan cuma belokan mobilnya, jadi geseran mouse atau jari tetap langsung terasa
+		hadap_kamera = lerp_angle(hadap_kamera, _hadap(), min(1.0, delta * 5.0))
+		kamera_luar.global_transform = _tujuan_kamera_luar()
 
 func _atur_suara():
 	var bunyi = mesin.rpm > 100.0
@@ -437,6 +544,7 @@ func _atur_suara():
 
 var cam_yaw = 0.0
 var cam_pitch = 0.0
+var hadap_kamera = 0.0
 
 func masuk_mobil(node_player):
 	player_karakter = node_player
@@ -500,9 +608,7 @@ func keluar_mobil():
 		p.get_node("CollisionShape").disabled = false
 		
 	# Kembalikan kamera ke player
-	var player_cam = p.get_node_or_null("head/Camera")
-	if player_cam:
-		player_cam.current = true
+	p.pakai_kamera()
 		
 	p.global_transform.origin = _tempat_keluar(p)
 	
@@ -511,6 +617,10 @@ func keluar_mobil():
 	suara_rendah.stop()
 	suara_tinggi.stop()
 	suara_starter.stop()
+	
+	drift = 0.0
+	for i in range(4):
+		bekas_ban.putus(i)
 	
 	# Setelah berhenti total, _parkir() mengunci mobil ke mode STATIC
 	lama_diam = 0.0

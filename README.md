@@ -47,9 +47,12 @@ Jalan kaki, masuk mobil, lalu keliling kota. Mesinnya dihitung dari data asli 4A
 | ⚙️ | **Manual atau otomatis** | Girboks T50 5 percepatan plus mundur. Bisa pindah gigi sendiri atau diserahkan ke mobil. |
 | 🦶 | **Kopling pilihan** | Khusus manual: kopling otomatis (bawaan) atau diinjak sendiri. |
 | 🧱 | **Tabrakan yang wajar** | Nabrak atau nempel di mobil lain tidak mematikan mesin. Ban belakang yang selip, lalu mobil bisa langsung mundur. |
+| 🌀 | **Drift rem tangan** | Belok sambil menarik rem tangan, lalu tahan gas. Ban yang selip meninggalkan bekas di aspal. |
+| 🚦 | **Lalu lintas hidup** | 20 mobil NPC (14 di HP) yang belok, pindah lajur, patuh lampu merah, parkir, dan menyalakan sein. |
+| 🏃 | **Karakter utama** | Pembalap dengan animasi diam, jalan, lari, dan lompat. |
 | 🎛️ | **Meteran analog** | Jarum putaran mesin, kecepatan km/jam, posisi gigi, serta pedal gas dan kopling. |
 | 📱 | **Tombol sentuh** | Setir, gas, rem, rem tangan, dan gigi bisa ditekan bersamaan dengan beberapa jari. |
-| 🎥 | **Dua kamera** | Dari kursi sopir atau dari belakang mobil. |
+| 🎥 | **Kamera bebas** | Dari kursi sopir, atau dari luar dan bisa diputar 360 derajat. Saat jalan kaki juga bisa dari belakang karakter. |
 | 🔊 | **Suara mesin** | Nadanya mengikuti putaran mesin, lengkap dengan suara starter. |
 | 📦 | **Ringan** | Unduhan 11 sampai 26 MB. APK-nya tidak meminta izin apa pun, termasuk internet. |
 
@@ -91,7 +94,7 @@ Semua berkas ada di halaman [Releases](https://github.com/Ryhandd/AE86City/relea
 | <kbd>]</kbd> dan <kbd>[</kbd> | | Naik dan turun gigi, urutannya R, N, 1, 2, 3, 4, 5 |
 | <kbd>1</kbd> sampai <kbd>5</kbd>, <kbd>N</kbd>, <kbd>R</kbd> | | Langsung pilih gigi |
 | <kbd>F</kbd> | | Starter, kalau mesin mati |
-| <kbd>C</kbd> | | Ganti kamera |
+| <kbd>C</kbd> | Ganti kamera | Ganti kamera, lalu geser mouse untuk memutarnya |
 | <kbd>T</kbd> | | Balikkan mobil |
 | <kbd>Esc</kbd> | Jeda | Jeda |
 
@@ -99,6 +102,7 @@ Semua berkas ada di halaman [Releases](https://github.com/Ryhandd/AE86City/relea
 
 - **Jalan kaki:** jempol kiri untuk jalan, geser sisi kanan untuk menengok. Tombol **MASUK** muncul saat dekat mobil.
 - **Menyetir:** panah kiri dan kanan untuk setir, **GAS** dan **REM** di kanan, panah atas dan bawah untuk gigi.
+- **Kamera:** ketuk **KAM**, lalu geser layar untuk memutarnya.
 - **Kopling injak sendiri:** tahan **KOPLING**, ketuk panah atas, tahan **GAS**, lalu lepas **KOPLING**. Tombol **START** muncul kalau mesin mati.
 
 ## Pengaturan
@@ -164,9 +168,9 @@ Naikkan volume media, lalu cek **Pengaturan → Suara** di dalam game. Kalau mas
 </details>
 
 <details>
-<summary><b>Kenapa mobil lain diam?</b></summary>
+<summary><b>Bagaimana cara drift?</b></summary>
 
-Mobil lain di kota ini memang dibuat diam, tapi semuanya tetap bisa ditabrak.
+Ngebut sampai sekitar 40 km/jam, belokkan setir, ketuk rem tangan (<kbd>Spasi</kbd>), lalu tahan gas sambil tetap mengarahkan setir. Lepas setir untuk meluruskan mobil.
 </details>
 
 ## Struktur proyek
@@ -178,6 +182,12 @@ AE86City/
 ├── mesin 4a-ge.gd           # mesin, kopling, dan girboks (satuan asli)
 ├── toyota ae86.gd / .tscn   # mobil: roda, tabrakan, suara, kamera luar
 ├── player.gd / .tscn        # jalan kaki, fpp.gd untuk arah pandang
+├── pembalap 1.*             # model dan animasi karakter utama
+├── lalu lintas.gd           # memunculkan mobil NPC, lampu merah, giliran di persimpangan
+├── jalur.gd                 # peta lajur, sambungan, dan tempat parkir
+├── mobil npc.gd / .tscn     # cara tiap mobil NPC menyetir
+├── car npc 1-5.glb          # model mobil NPC, disatukan oleh impor mobil npc.gd
+├── bekas ban.gd             # jejak ban di aspal
 ├── town 1.glb / .tscn       # kota
 ├── hud.gd, meteran.gd       # petunjuk dan meteran analog
 ├── sentuh.gd                # tombol sentuh untuk HP
